@@ -49,14 +49,21 @@ Or disable/remove it in **Settings → Plugins**. Uninstalling stops polling and
 
 ## Watch app (rpk)
 
-Download the latest `.rpk` from [Releases](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent/releases), then sideload it:
+Download the `.rpk` for your watch model from [Releases](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent/releases), then sideload it:
+
+| Watch | Screen | Package |
+|---|---|---|
+| Xiaomi Watch S5 46mm | 480x480 round | `com.xkdz.watchagent.debug.0.5.0.rpk` |
+| REDMI Watch 6 / REDMI Watch 5 | 432x514 rectangular | `com.xkdz.watchagent.debug.0.5.0-redmi.rpk` |
+
+> The REDMI rectangular build is layout-adapted but **not yet verified on a real device**; feedback welcome.
 
 1. Open AstroBox on your phone or computer and connect your Xiaomi watch. (Mi Fitness / 小米运动健康 does not support installing third-party rpk apps — use AstroBox.)
 2. Go to the device page → Install app / local install （安装应用 / 本地安装）.
 3. Pick the downloaded `.rpk` file and wait for the transfer and installation to finish.
 4. Open 腕上Agent on the watch.
 
-> Note: binary image assets (keyboard/icon PNGs) are not included in this repository snapshot; use the Release `.rpk` to install. The watch source under `watch/` is for reference and further development.
+> Note: binary image assets (keyboard/icon PNGs) are not included in this repository snapshot; use the Release `.rpk` to install. The watch sources under `watch/` (round) and `watch-redmi/` (rectangular) are for reference and further development.
 
 ## Pairing
 
@@ -193,7 +200,7 @@ Watch and computer both connect out to a relay (long polling), so it works beyon
 - Windows `workspace-write` depends on DSH's sandbox being able to provision directory permissions. If DSH reports a Windows ACL failure, fix the workspace permissions or use an appropriate DSH permission mode; the plugin cannot bypass the operating-system sandbox.
 - Voice ASR depends on DeepSeek's cloud API and valid billing/network access; the plugin does not retry ASR charges.
 
-- The watch app is verified only on **Xiaomi Watch S5 46mm (480x480)**; other models/resolutions are untested and the layout may clip.
+- The round watch app is verified on **Xiaomi Watch S5 46mm (480x480)**. The rectangular build targets **REDMI Watch 6 / Watch 5 (432x514)** but is not yet verified on a real device; other models/resolutions are untested and the layout may clip.
 - Voice recording is at most 45 seconds (opus) and non-realtime: recognition happens after you release and send, with a few seconds of latency.
 - The rpk is sideloaded; it is not listed in Xiaomi's app store.
 
@@ -215,7 +222,8 @@ The repository includes `tests/watch-agent/` and `tests/` is excluded from the p
 package.json / cordis.patch.yml   DSH plugin bundle manifest and patch layer
 index.js / client.js / lib/       DSH plugin code
 locale/                           UI strings
-watch/                            Watch rpk source (Vela JS quick app)
+watch/                            Watch rpk source, round 480x480 (Vela JS quick app)
+watch-redmi/                      Watch rpk source, rectangular 432x514 (REDMI Watch 5/6)
 relay/                            Relay server (Node zero-dependency + Workers draft)
 tests/watch-agent/                Plugin unit tests
 tests/protocol/                   Relay protocol end-to-end tests
