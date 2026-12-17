@@ -71,14 +71,19 @@ window.__ModuleLoader__.load({
       asrNotConfigured: '未配置',
       'asrSource.credential': '设置页保存的 Key',
       'asrSource.config': '配置项 asrApiKey',
+      'asrSource.deepseek-account': 'DSH DeepSeek 账号',
+      'asrSource.deepseek-api-key': 'DSH DeepSeek API Key',
       'asrSource.none': '无',
       'asrSource.error': '检测失败',
+      authorizeAsrAccount: '一键授权 DSH 账号',
+      authorizingAsr: '正在授权…',
+      asrAccountAuthorized: '已授权使用 DSH 的 DeepSeek 账号进行语音识别。',
       asrKeyPlaceholder: '输入 DeepSeek API Key（sk-…）',
       saveAsrKey: '保存 ASR Key',
       saving: '正在保存…',
       asrKeySaved: 'ASR Key 已安全保存到 DSH 凭据存储。',
       asrKeyRequired: '请先填写 DeepSeek API Key。',
-      asrHint: '在此提交的 Key 只写入 DSH 凭据存储，不写配置或日志；留空时语音任务会提示未配置 ASR Key。',
+      asrHint: '点“一键授权 DSH 账号”可复用 DSH 已登录的 DeepSeek 账号/API Key，无需找 Key；也可以填自己的 Key。提交的 Key 只写入 DSH 凭据存储，不写配置或日志。未授权或未配置时语音任务会明确报错。',
       controlHint: '手表文本指令：/model 查看模型，/model list 列出，/model provider/model 切换；/session 查看目标，/session list 列出，/session <会话ID> 指定，/session auto 回到专用会话。',
       tasksTitle: '最近任务',
       tasksEmpty: '还没有收到任务。',
@@ -157,14 +162,19 @@ window.__ModuleLoader__.load({
       asrNotConfigured: 'Not configured',
       'asrSource.credential': 'key saved in Settings',
       'asrSource.config': 'config asrApiKey',
+      'asrSource.deepseek-account': 'DSH DeepSeek account',
+      'asrSource.deepseek-api-key': 'DSH DeepSeek API key',
       'asrSource.none': 'none',
       'asrSource.error': 'check failed',
+      authorizeAsrAccount: 'Authorize DSH account',
+      authorizingAsr: 'Authorizing…',
+      asrAccountAuthorized: 'Authorized to use the DSH DeepSeek account for speech recognition.',
       asrKeyPlaceholder: 'Enter a DeepSeek API key (sk-…)',
       saveAsrKey: 'Save ASR key',
       saving: 'Saving…',
       asrKeySaved: 'The ASR key was saved securely in the DSH credential store.',
       asrKeyRequired: 'Enter a DeepSeek API key first.',
-      asrHint: 'A key submitted here goes only to the DSH credential store, never config files or logs. Without a key, voice tasks fail with a clear configuration error.',
+      asrHint: 'Authorize DSH account reuses the DeepSeek account/API key already signed in to DSH; no key search needed. You can also enter your own key. Submitted keys go only to the DSH credential store, never config files or logs. Voice tasks fail clearly until authorized or configured.',
       controlHint: 'Watch text commands: /model shows the model, /model list lists choices, /model provider/model switches; /session shows the target, /session list lists sessions, /session <session-id> selects one, /session auto returns to the dedicated session.',
       tasksTitle: 'Recent tasks',
       tasksEmpty: 'No tasks received yet.',
@@ -310,6 +320,7 @@ window.__ModuleLoader__.load({
       const [sessionChoice, setSessionChoice] = React.useState(null)
       const [asrKeyInput, setAsrKeyInput] = React.useState('')
       const [savingAsr, setSavingAsr] = React.useState(false)
+      const [authorizingAsr, setAuthorizingAsr] = React.useState(false)
 
       React.useEffect(() => {
         let stopped = false
@@ -479,6 +490,30 @@ window.__ModuleLoader__.load({
           setActionError(t('optionsFailed'))
         } finally {
           setSavingAsr(false)
+        }
+      }
+
+      const authorizeAsrAccount = async () => {
+        setAuthorizingAsr(true)
+        setActionNotice(null)
+        setActionError(null)
+        try {
+          const result = await rpc.call('/watch-agent', 'authorizeAsrAccount', {})
+          if (!result || result.ok !== true) {
+            setActionError(result && result.error && result.error.message
+              ? result.error.message
+              : t('optionsFailed'))
+            return
+          }
+          if (result.value && result.value.snapshot) {
+            setSnapshot(result.value.snapshot)
+            setNow(Date.now())
+          }
+          setActionNotice(t('asrAccountAuthorized'))
+        } catch {
+          setActionError(t('optionsFailed'))
+        } finally {
+          setAuthorizingAsr(false)
         }
       }
 
@@ -656,6 +691,12 @@ window.__ModuleLoader__.load({
                   disabled: savingAsr || asrKeyInput.trim().length === 0,
                   onClick: saveAsrKey,
                 }, savingAsr ? t('saving') : t('saveAsrKey')),
+                h('button', {
+                  type: 'button',
+                  className: 'dwa-button',
+                  disabled: authorizingAsr,
+                  onClick: authorizeAsrAccount,
+                }, authorizingAsr ? t('authorizingAsr') : t('authorizeAsrAccount')),
               ),
               h('div', { className: 'dwa-sectionNote' },
                 `${t('asrStatusLabel')}${t('colon')}${snapshot && snapshot.asrConfigured

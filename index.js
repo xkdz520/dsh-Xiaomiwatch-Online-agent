@@ -31,17 +31,19 @@ import {
   AsrError,
   authorizeAsr,
   decodeVoice,
+  readAsrAccountConsent,
   readStoredAsrKey,
   requestAsr,
+  saveAsrAccountConsent,
 } from './lib/asr.js'
 
 export const name = 'dsh-watch-agent'
 export const inject = [
-  'agents', 'agentDefaultModel', 'agentPresets', 'approval', 'connection', 'credentials', 'llm',
+  'agents', 'agentDefaultModel', 'agentPresets', 'approval', 'connection', 'credentials', 'deepseekAuth', 'llm',
   'permissionPresets', 'sessionController', 'sessionTitle', 'webServer', 'workingDirectory', 'workspaceRegistry',
 ]
 
-const PLUGIN_VERSION = '0.2.0'
+const PLUGIN_VERSION = '0.2.1'
 const DEFAULT_AUDIT_LOG = 'logs/watch-agent/audit.jsonl'
 const RPC_CHANNEL = '/watch-agent'
 
@@ -195,6 +197,7 @@ export function apply(ctx, rawConfig = {}) {
   }
   const configuredAsrKey = typeof config.asrApiKey === 'string' ? config.asrApiKey.trim() : ''
   let asrStatus = { configured: false, source: 'none' }
+  let asrAccountConsent = false
   let pendingDedicatedModel = configuredModel
   let selectedTargetId = typeof config.targetSessionId === 'string' && config.targetSessionId.trim().length > 0
     ? config.targetSessionId.trim()
@@ -231,9 +234,12 @@ export function apply(ctx, rawConfig = {}) {
 
   async function resolveAsrAuthorization(signal) {
     const storedApiKey = await readStoredAsrKey(ctx.credentials)
+    asrAccountConsent = await readAsrAccountConsent(ctx.credentials)
     return authorizeAsr({
       storedApiKey,
       configApiKey: configuredAsrKey,
+      deepseekAuth: ctx.deepseekAuth,
+      useDshAccount: asrAccountConsent,
       signal,
     })
   }
@@ -293,6 +299,27 @@ export function apply(ctx, rawConfig = {}) {
     }))
     await refreshAsrStatus()
     audit('asr_key_updated', { configured: asrStatus.configured, source: asrStatus.source })
+    return asrStatus
+  }
+
+  async function authorizeAsrAccount() {
+    if (asrProvider !== 'deepseek') {
+      throw new AsrError('ASR_PROVIDER', `暂不支持的语音识别 provider：${asrProvider}`)
+    }
+    const auth = await authorizeAsr({
+      deepseekAuth: ctx.deepseekAuth,
+      useDshAccount: true,
+      signal: new AbortController().signal,
+    })
+    if (!auth) {
+      throw new AsrError(
+        'ASR_ACCOUNT_UNAVAILABLE',
+        '未检测到已登录的 DeepSeek 账号或 DSH DeepSeek API Key；请先在账号菜单登录 DeepSeek，再回来点授权，或直接填写 ASR Key。',
+      )
+    }
+    await saveAsrAccountConsent(ctx.credentials)
+    await refreshAsrStatus()
+    audit('asr_account_authorized', { source: auth.source, configured: asrStatus.configured })
     return asrStatus
   }
 
@@ -650,6 +677,7 @@ export function apply(ctx, rawConfig = {}) {
     configuredModel: configuredModel ? formatModelSelection(configuredModel) : null,
     targetSessionId: selectedTargetId,
     asrProvider,
+    asrAccountConsent,
     configSchema: Config !== undefined,
     configSchemaDiagnostic,
   })
@@ -958,6 +986,10 @@ export function apply(ctx, rawConfig = {}) {
             options: await controlOptions(),
           },
         }
+      }
+      if (endpoint === 'authorizeAsrAccount') {
+        await authorizeAsrAccount()
+        return { ok: true, value: { snapshot: publicSnapshot() } }
       }
       if (endpoint === 'setAsrKey') {
         const value = payload && typeof payload === 'object' && typeof payload.value === 'string'

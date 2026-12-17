@@ -1,6 +1,6 @@
 {
   "name": "dsh-xiaomiwatch-online-agent",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Xiaomi watch remote tasks for DeepSeek Harness: voice ASR, watch approvals, model and session control.",
   "license": "MIT",
   "author": "xkdz520",

@@ -4,7 +4,7 @@ import http from 'node:http'
 import { once } from 'node:events'
 import { createRelayLink } from '../../lib/relay-link.js'
 import {
-  AsrError, authorizeAsr, decodeVoice, requestAsr,
+  AsrError, authorizeAsr, decodeVoice, readAsrAccountConsent, requestAsr, saveAsrAccountConsent,
 } from '../../lib/asr.js'
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -47,7 +47,34 @@ test('ASR key resolution: stored/config priority and explicit no-key case', asyn
   // Public package requires its own ASR key and never borrows DSH account credentials.
   const fakeDshAuth = { authorize: async () => ({ endpoint: 'https://account.example/asr', headers: {}, kind: 'account' }) }
   assert.equal((await authorizeAsr({})), undefined)
+  // DSH credentials are ignored unless the user opted in through the one-click consent.
   assert.equal((await authorizeAsr({ storedApiKey: '', configApiKey: '', deepseekAuth: fakeDshAuth })), undefined)
+})
+
+test('one-click DSH account consent: explicit key wins; account reuse only after consent record exists', async () => {
+  const records = new Map()
+  const credentials = {
+    readRecord: async key => records.get(key),
+    modifyRecord: async (key, mutate) => { const next = await mutate(records.get(key)); if (next !== undefined) records.set(key, next); return next },
+  }
+  assert.equal(await readAsrAccountConsent(credentials), false)
+  await saveAsrAccountConsent(credentials)
+  assert.equal(await readAsrAccountConsent(credentials), true)
+
+  const deepseekAuth = {
+    authorize: async request => {
+      if (request.billing !== 'account') return undefined
+      assert.equal(request.destination.path, '/v1/tools/asr')
+      return { kind: 'account', endpoint: 'https://account.example/v1/tools/asr', headers: { cookie: 'test-only' }, reject: async () => {} }
+    },
+  }
+  const borrowed = await authorizeAsr({ deepseekAuth, useDshAccount: true })
+  assert.equal(borrowed.source, 'deepseek-account')
+  assert.equal(borrowed.endpoint, 'https://account.example/v1/tools/asr')
+  const explicit = await authorizeAsr({ configApiKey: 'config-key', deepseekAuth, useDshAccount: true })
+  assert.equal(explicit.source, 'config')
+  assert.equal(explicit.headers.authorization, 'Bearer config-key')
+  assert.equal((await authorizeAsr({ deepseekAuth, useDshAccount: false })), undefined)
 })
 
 test('DeepSeek ASR multipart success and failure responses', async () => {

@@ -4,7 +4,7 @@ A DeepSeek Harness (DSH) plugin that turns a Xiaomi watch into a remote control 
 
 Repository: [xkdz520/dsh-Xiaomiwatch-Online-agent](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent)  
 npm package name (lowercase): `dsh-xiaomiwatch-online-agent`  
-Version: `0.2.0`  
+Version: `0.2.1`  
 DSH compatibility: `^0.3.0-rc.3` (verified on `0.3.0-rc.3`; the range intentionally stays on the 0.3 line)
 
 The repository root is the plugin package. No clone or build is required for installation.
@@ -22,12 +22,12 @@ This installs the root package from the default branch.
 **One-click prompt** — copy this to your DSH agent / creative mode and let it install the plugin for you:
 
 ```text
-帮我安装 Watch Agent 插件：执行 dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent，安装后重启/重载并启用，在设置页确认出现『手表任务』并生成配对码，把配对码告诉我。默认权限保持 workspace-write + 手表审批，不要改成完全权限。语音识别需要在插件设置页填我自己的 DeepSeek API Key，提醒我填写，不要替我填。
+帮我安装 Watch Agent 插件：执行 dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent，安装后重启/重载并启用，在设置页确认出现『手表任务』并生成配对码，把配对码告诉我。默认权限保持 workspace-write + 手表审批，不要改成完全权限。语音识别优先在插件设置页点『一键授权 DSH 账号』（复用已登录的 DeepSeek 账号，无需找 API Key）；也可以自填 DeepSeek API Key（自填优先）。提醒我操作，不要替我填 Key。
 ```
 
 ### 2. Desktop client from a GitHub Release `.tgz`
 
-1. Download the versioned asset from GitHub Releases, for example `dsh-xiaomiwatch-online-agent-0.2.0.tgz`.
+1. Download the versioned asset from GitHub Releases, for example `dsh-xiaomiwatch-online-agent-0.2.1.tgz`.
 2. Open **Settings → Plugins → Add plugin**.
 3. Paste the **direct GitHub Release asset URL** (the `.tgz` link) and confirm.
 
@@ -36,7 +36,7 @@ Do not paste the release page URL; use the actual `.tgz` asset URL.
 ### From a downloaded/local tarball (for testing)
 
 ```powershell
-dsh plugin --profile web add .\dsh-xiaomiwatch-online-agent-0.2.0.tgz
+dsh plugin --profile web add .\dsh-xiaomiwatch-online-agent-0.2.1.tgz
 ```
 
 ### Uninstall
@@ -105,8 +105,8 @@ The watch uploads compressed recording metadata through the relay; the plugin re
 
 - Supported provider: `deepseek` (DeepSeek Tool API `POST https://api.deepseek.com/v1/tools/asr`, multipart `file`).
 - Supported audio: 16-bit PCM WAV or Ogg Opus, up to 8 MiB and 120 seconds per ASR request. Watch recordings are expected to be WAV 16 kHz mono and at most 60 seconds; the relay enforces watch limits.
-- **An ASR key is required by the public package.** Fill it in **Settings → Watch tasks → Speech recognition (ASR)** and click **Save ASR key**. It is stored in DSH's credential store, not in the plugin config or logs. Alternatively set `asrApiKey` in config as a fallback.
-- Resolution order: key saved from Settings → config `asrApiKey`. There is no automatic reuse of a DSH account credential in the public package. If neither is configured, a voice task returns `status:"error"` with a clear message and does not hang.
+- **ASR credentials (two options).** Recommended: in **Settings → Watch tasks → Speech recognition (ASR)**, click **一键授权 DSH 账号 (One-click authorize DSH account)** to reuse the DeepSeek account already signed in to DSH — no API key to find. Or fill in your own DeepSeek API key and click **Save ASR key** (a self-filled key takes priority over account authorization). Credentials are stored in DSH's credential store, not in the plugin config or logs. Alternatively set `asrApiKey` in config as a fallback.
+- Resolution order: self-filled key saved from Settings → one-click DSH account authorization (only after you explicitly click it; never reused automatically without consent) → config `asrApiKey`. If DSH is not signed in to a DeepSeek account, authorization prompts you to sign in first or fill a key. If neither is configured, a voice task returns `status:"error"` with a clear message and does not hang.
 - On recognition success, the plugin first sends `status:"running"` with `transcript` so the watch can replace its voice bubble, then sends the transcript as a normal user message to the target session. Final `done`/`error` results also carry `transcript` when available.
 - Recognition empty, network/HTTP errors, unsupported format, invalid duration, and missing key all return an error and continue listening. Audio bytes and keys are never written to audit logs.
 
