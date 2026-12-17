@@ -28,7 +28,7 @@
   ],
   "icon": "/common/logo.png",
   "minPlatformVersion": 1000,
-  "name": "腕上Agent",
+  "name": "腕上DSH",
   "package": "com.xkdz.watchagent",
   "router": {
     "entry": "pages/index",
@@ -38,6 +38,6 @@
       }
     }
   },
-  "versionCode": 14,
-  "versionName": "0.5.0"
+  "versionCode": 15,
+  "versionName": "0.5.1"
 }

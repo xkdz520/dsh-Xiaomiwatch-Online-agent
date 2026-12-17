@@ -1,4 +1,4 @@
-# dsh-Xiaomiwatch-Online-agent
+# 腕上DSH · dsh-Xiaomiwatch-Online-agent
 
 A DeepSeek Harness (DSH) plugin that turns a Xiaomi watch into a remote control for a local DSH session: text or voice tasks, live watch approvals, model switching, and session targeting.
 
@@ -22,7 +22,7 @@ This installs the root package from the default branch.
 **One-click prompt** — copy this to your DSH agent / creative mode and let it install the plugin for you:
 
 ```text
-帮我安装 Watch Agent 插件：执行 dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent，安装后重启/重载并启用，在设置页确认出现『手表任务』并生成配对码，把配对码告诉我。默认权限保持 workspace-write + 手表审批，不要改成完全权限。语音识别优先在插件设置页点『一键授权 DSH 账号』（复用已登录的 DeepSeek 账号，无需找 API Key）；也可以自填 DeepSeek API Key（自填优先）。提醒我操作，不要替我填 Key。
+帮我安装腕上DSH插件：执行 dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent，安装后重启/重载并启用，在设置页确认出现『手表任务』并生成配对码，把配对码告诉我。默认权限保持 workspace-write + 手表审批，不要改成完全权限。语音识别优先在插件设置页点『一键授权 DSH 账号』（复用已登录的 DeepSeek 账号，无需找 API Key）；也可以自填 DeepSeek API Key（自填优先）。提醒我操作，不要替我填 Key。
 ```
 
 ### 2. Desktop client from a GitHub Release `.tgz`
@@ -53,16 +53,16 @@ Download the `.rpk` for your watch model from [Releases](https://github.com/xkdz
 
 | Watch | Screen | Package |
 |---|---|---|
-| Xiaomi Watch S5 46mm | 480x480 round | `com.xkdz.watchagent.debug.0.5.0.rpk` |
-| REDMI Watch 6 / REDMI Watch 5 | 432x514 rectangular | `com.xkdz.watchagent.debug.0.5.0-redmi.rpk` |
-| Xiaomi Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466x466 round | `com.xkdz.watchagent.debug.0.5.0-466.rpk` |
+| Xiaomi Watch S5 46mm | 480x480 round | `com.xkdz.watchagent.debug.0.5.1.rpk` |
+| REDMI Watch 6 / REDMI Watch 5 | 432x514 rectangular | `com.xkdz.watchagent.debug.0.5.1-redmi.rpk` |
+| Xiaomi Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466x466 round | `com.xkdz.watchagent.debug.0.5.1-466.rpk` |
 
 > The REDMI rectangular build and the 466x466 round build are layout-adapted but **not yet verified on a real device**; feedback welcome.
 
 1. Open AstroBox on your phone or computer and connect your Xiaomi watch. (Mi Fitness / 小米运动健康 does not support installing third-party rpk apps — use AstroBox.)
 2. Go to the device page → Install app / local install （安装应用 / 本地安装）.
 3. Pick the downloaded `.rpk` file and wait for the transfer and installation to finish.
-4. Open 腕上Agent on the watch.
+4. Open 腕上DSH on the watch.
 
 > Note: binary image assets (keyboard/icon PNGs) are not included in this repository snapshot; use the Release `.rpk` to install. The watch sources under `watch/` (round) and `watch-redmi/` (rectangular) are for reference and further development.
 

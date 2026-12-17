@@ -2,7 +2,7 @@
 <template>
   <div class="page">
     <div class="screen" if="{{ !paired }}">
-      <text class="pair-title">腕上 Agent</text>
+      <text class="pair-title">腕上 DSH</text>
       <text class="hint h1">输入电脑 DSH 插件</text>
       <text class="hint h2">显示的 6 位配对码</text>
       <div class="code-pill"></div>
@@ -12,7 +12,7 @@
     </div>
     <div class="screen" if="{{ paired }}">
       <image class="title-logo" src="/common/logo.png" if="{{ !kbOpen && !approvalOpen }}"></image>
-      <text class="chat-title" if="{{ !kbOpen && !approvalOpen }}">腕上 Agent</text>
+      <text class="chat-title" if="{{ !kbOpen && !approvalOpen }}">腕上 DSH</text>
       <div class="title-dot" if="{{ !kbOpen && !approvalOpen }}"></div>
       <div class="unpair" @click="unpair" if="{{ !kbOpen && !approvalOpen }}"><text class="unpair-text">解除配对</text></div>
       <list id="msgList" class="msglist" show="{{ !kbOpen && !approvalOpen && !recording }}">
