@@ -19,6 +19,12 @@ dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent
 
 This installs the root package from the default branch.
 
+**One-click prompt** — copy this to your DSH agent / creative mode and let it install the plugin for you:
+
+```text
+帮我安装 Watch Agent 插件：执行 dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent，安装后重启/重载并启用，在设置页确认出现『手表任务』并生成配对码，把配对码告诉我。默认权限保持 workspace-write + 手表审批，不要改成完全权限。语音识别需要在插件设置页填我自己的 DeepSeek API Key，提醒我填写，不要替我填。
+```
+
 ### 2. Desktop client from a GitHub Release `.tgz`
 
 1. Download the versioned asset from GitHub Releases, for example `dsh-xiaomiwatch-online-agent-0.2.0.tgz`.
@@ -45,10 +51,10 @@ Or disable/remove it in **Settings → Plugins**. Uninstalling stops polling and
 
 Download the latest `.rpk` from [Releases](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent/releases), then sideload it:
 
-1. Open the Mi Fitness app （小米运动健康） on your phone and make sure the watch is connected.
-2. Me → About → Debug → Third-party apps （我的 → 关于 → 调试 → 第三方应用）.
-3. Enter package name `com.xkdz.watchagent`, choose install third-party app, and pick the downloaded `.rpk`.
-4. The 腕上Agent icon appears on the watch.
+1. Open AstroBox on your phone or computer and connect your Xiaomi watch. (Mi Fitness / 小米运动健康 does not support installing third-party rpk apps — use AstroBox.)
+2. Go to the device page → Install app / local install （安装应用 / 本地安装）.
+3. Pick the downloaded `.rpk` file and wait for the transfer and installation to finish.
+4. Open 腕上Agent on the watch.
 
 > Note: binary image assets (keyboard/icon PNGs) are not included in this repository snapshot; use the Release `.rpk` to install. The watch source under `watch/` is for reference and further development.
 
