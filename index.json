@@ -32,7 +32,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent",
-            "commit": "ab78621a597e52cc3b53ea555bc879953a173703"
+            "commit": "939d799abef97f36968258d24c455a190e4a8160"
           },
           "engines": {
             "dsh": "^0.3.0-rc.3"
