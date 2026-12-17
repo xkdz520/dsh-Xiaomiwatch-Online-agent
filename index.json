@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Watch Agent",
+    "zh": "Watch Agent 插件"
+  },
+  "description": {
+    "en": "Xiaomi watch remote tasks for DeepSeek Harness, with voice ASR and watch approvals.",
+    "zh": "DeepSeek Harness 的小米手表远程任务插件，支持语音识别与手表审批。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-xiaomiwatch-online-agent",
+      "title": {
+        "en": "Watch Agent — Xiaomi Watch remote tasks",
+        "zh": "Watch Agent 小米手表远程任务"
+      },
+      "description": {
+        "en": "Send text or voice tasks from a Xiaomi watch to a local DSH session, approve tools from the watch, and switch models or target sessions.",
+        "zh": "用小米手表给本机 DSH 会话下达文字或语音任务，在手表上批准工具调用，并可切换模型与目标会话。"
+      },
+      "icon": "https://raw.githubusercontent.com/xkdz520/dsh-Xiaomiwatch-Online-agent/main/icon.svg",
+      "author": "xkdz520",
+      "homepage": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent#readme",
+      "repository": {
+        "url": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent"
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1797502358,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent",
+            "commit": "3a96e7cc2fe5e6a2d28dc87ee0d4270386630d77"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        }
+      ]
+    }
+  ]
+}

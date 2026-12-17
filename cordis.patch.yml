@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-watch-agent
+      name: dsh-xiaomiwatch-online-agent
+      config:
+        relayUrls:
+          - https://relay.xk21.top

@@ -1,0 +1,12 @@
+node_modules/
+watch/build/
+watch/dist/*.rpk
+!watch/dist/.gitkeep
+*.log
+logs/
+*.jsonl
+.env
+*.env
+config.local.*
+*.tgz
+.DS_Store

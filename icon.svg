@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="dshWatchAgentBlue" x1="12" y1="8" x2="25" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6EA8FE"/>
+      <stop offset="1" stop-color="#3D5FD9"/>
+    </linearGradient>
+  </defs>
+  <rect x="13.5" y="3.5" width="9" height="6" rx="2" fill="#5B7BD5"/>
+  <rect x="13.5" y="26.5" width="9" height="6" rx="2" fill="#5B7BD5"/>
+  <rect x="23.5" y="14" width="2.5" height="5" rx="1.25" fill="#5B7BD5"/>
+  <rect x="10" y="7.5" width="16" height="21" rx="5" fill="url(#dshWatchAgentBlue)"/>
+  <rect x="12.5" y="10" width="11" height="16" rx="2.5" fill="#F4F7FF"/>
+  <path d="M15 16.25h6M15 19.5h4" stroke="#3B56BE" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M15 23h3" stroke="#6EA8FE" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

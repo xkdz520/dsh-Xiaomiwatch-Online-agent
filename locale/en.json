@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Watch Agent",
+    "description": "Open Settings → Watch tasks to view or refresh the pairing code. The plugin receives Xiaomi watch text tasks through a relay, delivers each as a user message to a dedicated DSH session, and returns the final text reply capped at 2000 characters. Only final replies are returned, not progress or tool output; interactive approvals and questions still need attention in local DSH. Disabling the plugin stops polling and clears its in-memory relay credentials."
+  }
+}

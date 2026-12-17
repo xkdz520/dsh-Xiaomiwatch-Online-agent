@@ -1,0 +1,61 @@
+{
+  "name": "dsh-xiaomiwatch-online-agent",
+  "version": "0.2.0",
+  "description": "Xiaomi watch remote tasks for DeepSeek Harness: voice ASR, watch approvals, model and session control.",
+  "license": "MIT",
+  "author": "xkdz520",
+  "homepage": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "xiaomi-watch",
+    "speech-to-text",
+    "remote-agent"
+  ],
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib/relay-link.js",
+    "lib/watch-commands.js",
+    "lib/watch-approval.js",
+    "lib/asr.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  }
+}
