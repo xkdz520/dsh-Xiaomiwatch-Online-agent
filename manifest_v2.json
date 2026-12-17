@@ -1,0 +1,30 @@
+{
+  "item": {
+    "id": "com.xkdz.watchagent",
+    "restype": "quick_app",
+    "name": "腕上Agent",
+    "description": "抬腕说话，电脑干活。小米/红米手表远程操控桌面 DeepSeek Harness，语音、打字、审批都在手腕上完成。",
+    "preview": [
+      "media/b81fde1f-9ef6-4514-a309-295164d0e04d.webp",
+      "media/8fa48de5-dfd2-494d-b27a-56bb3ac02704.webp",
+      "media/3d48b222-a99c-47b0-9ac4-c86b1e3ab931.webp"
+    ],
+    "icon": "media/e2f32cc9-03ca-45f9-9653-cd31f970c40a.webp",
+    "cover": "media/8f652ae3-86a9-4b98-9d50-e25d45fa19bd.png",
+    "author": [
+      {
+        "name": "xkdz3",
+        "bindABAccount": true
+      }
+    ]
+  },
+  "links": [],
+  "downloads": {
+    "xmws5": {
+      "version": "0.5.0",
+      "file_name": "downloads/com.xkdz.watchagent.debug.0.5.0.rpk",
+      "versionCode": 14
+    }
+  },
+  "ext": {}
+}
