@@ -91,9 +91,9 @@ dsh plugin --profile web remove dsh-xiaomiwatch-online-agent
 
 | 手表 | 屏幕 | rpk 文件 |
 |---|---|---|
-| 小米 Watch S5 46mm | 480×480 圆屏 | [com.xkdz.watchagent.debug.0.5.1.rpk](dist/com.xkdz.watchagent.debug.0.5.1.rpk) |
-| REDMI Watch 6 / Watch 5 | 432×514 方屏 | [com.xkdz.watchagent.debug.0.5.1-redmi.rpk](dist/com.xkdz.watchagent.debug.0.5.1-redmi.rpk) |
-| 小米 Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466×466 圆屏 | [com.xkdz.watchagent.debug.0.5.1-466.rpk](dist/com.xkdz.watchagent.debug.0.5.1-466.rpk) |
+| 小米 Watch S5 46mm | 480×480 圆屏 | [com.xkdz.watchagent.debug.0.5.1.rpk](com.xkdz.watchagent.debug.0.5.1.rpk) |
+| REDMI Watch 6 / Watch 5 | 432×514 方屏 | [com.xkdz.watchagent.debug.0.5.1-redmi.rpk](com.xkdz.watchagent.debug.0.5.1-redmi.rpk) |
+| 小米 Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466×466 圆屏 | [com.xkdz.watchagent.debug.0.5.1-466.rpk](com.xkdz.watchagent.debug.0.5.1-466.rpk) |
 
 > S5 46mm 版已真机验证；REDMI 方屏版与 466 圆屏版是布局适配，**尚未真机验证**，欢迎反馈。
 
@@ -104,7 +104,7 @@ dsh plugin --profile web remove dsh-xiaomiwatch-online-agent
 3. 选择下载好的 `.rpk` 文件，等传输安装完成。
 4. 在手表上打开「腕上DSH」。
 
-rpk 可直接在本仓库 [`dist/`](dist/) 目录下载（点上表链接，进文件页点 Download raw file），没有米坛/AstroBox 也能装；也可从米坛社区资源帖、AstroBox 获取，或从本仓库 `watch/` 等源码自行构建。
+rpk 可直接在本仓库根目录下载（点上表链接，进文件页点 Download raw file），没有米坛/AstroBox 也能装；也可从米坛社区资源帖、AstroBox 获取，或从本仓库 `watch/` 等源码自行构建。
 
 ### 第三步：配对
 
@@ -267,7 +267,7 @@ npm pack
 package.json / cordis.patch.yml   DSH 插件包清单与补丁层
 index.js / client.js / lib/       DSH 插件代码
 locale/                           界面文案
-dist/                             手表 rpk 成品（v0.5.1，三种屏幕，直接下载安装）
+*.rpk（根目录）                 手表 rpk 成品（v0.5.1，三种屏幕，直接下载安装）
 watch/                            手表 rpk 源码，圆屏 480×480（Vela JS 快应用）
 watch-redmi/                      手表 rpk 源码，方屏 432×514（REDMI Watch 5/6）
 watch-466/                        手表 rpk 源码，圆屏 466×466（Watch S3/S4/S5 41mm）
