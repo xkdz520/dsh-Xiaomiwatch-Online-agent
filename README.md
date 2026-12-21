@@ -1,128 +1,172 @@
 # 腕上DSH · dsh-Xiaomiwatch-Online-agent
 
-A DeepSeek Harness (DSH) plugin that turns a Xiaomi watch into a remote control for a local DSH session: text or voice tasks, live watch approvals, model switching, and session targeting.
+**把小米手表变成桌面 DeepSeek Harness（DSH）的遥控器。**
 
-Repository: [xkdz520/dsh-Xiaomiwatch-Online-agent](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent)  
-npm package name (lowercase): `dsh-xiaomiwatch-online-agent`  
-Version: `0.2.1`  
-DSH compatibility: `^0.3.0-rc.3` (verified on `0.3.0-rc.3`; the range intentionally stays on the 0.3 line)
+抬腕说话或打字，就能给电脑上的 DSH 下任务；DSH 需要审批时，审批卡直接震到手表上，长按批准、点按拒绝。手表和电脑只要都联网就能用，**不限局域网**。
 
-The repository root is the plugin package. No clone or build is required for installation.
+> **English summary:** A DeepSeek Harness (DSH) plugin that turns a Xiaomi Vela watch into an internet remote for a desktop DSH session — text/voice tasks, live watch approvals, model switching, and session targeting. Watch and computer connect out to a lightweight relay, so it works beyond the LAN. See the Chinese sections below for install steps; the one-click install prompt works as-is.
 
-## Install
+- 仓库：[xkdz520/dsh-Xiaomiwatch-Online-agent](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent)
+- 插件包名：`dsh-xiaomiwatch-online-agent`，当前版本 `0.2.1`
+- DSH 兼容：`^0.3.0-rc.3`（已在 `0.3.0-rc.3` 真机验证；版本范围有意停留在 0.3 线）
+- 手表端：Vela 快应用（rpk），当前 `v0.5.1`，包名 `com.xkdz.watchagent`
 
-### 1. DSH CLI from GitHub
+仓库根目录就是插件包，安装不需要 clone 或构建。
 
-```powershell
-dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent
+## 截图
+
+<!-- 截图位：把图片放进 docs/images/ 后取消下面三行注释即可
+![手表聊天](docs/images/watch-chat.png)
+![配对](docs/images/watch-pair.png)
+![手表审批](docs/images/watch-approval.png)
+-->
+
+| 场景 | 说明 |
+|---|---|
+| 手表聊天 | 语音/打字下任务，气泡显示转写与 DSH 回复 |
+| 配对 | 输入 DSH 设置页的 6 位配对码 |
+| 手表审批 | 审批卡震动提醒，长按批准、点按拒绝 |
+
+## 功能一览
+
+- **语音下令**：手表按住说话（opus 录音），经中转到电脑，插件调用 DeepSeek ASR 转写后作为任务发送；转写先回显到手表气泡。
+- **打字下令**：中文拼音输入法（基于开源 Vela_input_method），适合安静场合。
+- **审批转发**：DSH 工具调用需要审批时转发到手表，批准/拒绝都在腕上完成；单选问题（`ask_user_question`）也以选项卡形式转发。
+- **模型与会话切换**：手表上发 `/model`、`/session` 即可查看和切换目标模型与会话，设置页也有图形选择器。
+- **不限局域网**：手表与电脑都主动连接中转服务（长轮询），人在外面、电脑在家也能远程开工。
+- **安全默认**：默认 `workspace-write` + 手表审批，完全权限（`danger-full-access`）只能手动开启，绝不是默认。
+
+## 架构
+
+```
+小米手表 rpk ──HTTPS──▶ 中转服务 relay ──HTTPS 长轮询──▶ DSH 插件 ──▶ DSH 会话
+   (Vela 快应用)          (relay.xk21.top)                 (本仓库根目录)
 ```
 
-This installs the root package from the default branch.
+三部分独立更新，只通过锁定的中转协议通信：
 
-**One-click prompt** — copy this to your DSH agent / creative mode and let it install the plugin for you:
+| 部分 | 位置 | 说明 |
+|---|---|---|
+| DSH 插件 | 仓库根目录 | 注册到中转、生成配对码、收任务、转发审批、调用 ASR |
+| 手表 rpk | `watch/`、`watch-466/`、`watch-redmi/` | 三种屏幕的 Vela 快应用源码 |
+| 中转服务 | `relay/` | 零依赖 Node.js 实现，可自托管；默认使用作者的公共中转 |
+
+## 安装教程
+
+### 第一步：装 DSH 插件
+
+**方式一（推荐）：一键提示词**
+
+把下面这段复制给你的 DSH agent / 创造模式，让它替你装：
 
 ```text
 帮我安装腕上DSH插件：执行 dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent，安装后重启/重载并启用，在设置页确认出现『手表任务』并生成配对码，把配对码告诉我。默认权限保持 workspace-write + 手表审批，不要改成完全权限。语音识别优先在插件设置页点『一键授权 DSH 账号』（复用已登录的 DeepSeek 账号，无需找 API Key）；也可以自填 DeepSeek API Key（自填优先）。提醒我操作，不要替我填 Key。
 ```
 
-### 2. Desktop client from a GitHub Release `.tgz`
+**方式二：命令行**
 
-1. Download the versioned asset from GitHub Releases, for example `dsh-xiaomiwatch-online-agent-0.2.1.tgz`.
-2. Open **Settings → Plugins → Add plugin**.
-3. Paste the **direct GitHub Release asset URL** (the `.tgz` link) and confirm.
+```powershell
+dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent
+```
 
-Do not paste the release page URL; use the actual `.tgz` asset URL.
+**方式三：桌面客户端装 .tgz**
 
-### From a downloaded/local tarball (for testing)
+如果 GitHub Release 提供了 `dsh-xiaomiwatch-online-agent-0.2.1.tgz`：打开 **设置 → 插件 → 添加插件**，粘贴 `.tgz` 文件的**直链**（不要粘 Release 页面链接）后确认。本地 tarball 测试同理：
 
 ```powershell
 dsh plugin --profile web add .\dsh-xiaomiwatch-online-agent-0.2.1.tgz
 ```
 
-### Uninstall
+卸载：
 
 ```powershell
 dsh plugin --profile web remove dsh-xiaomiwatch-online-agent
 ```
 
-Or disable/remove it in **Settings → Plugins**. Uninstalling stops polling and removes the bundle from the profile; DSH session history and the relay's in-memory records are not rewritten by the plugin.
+或在 **设置 → 插件** 里禁用/移除。卸载会停止轮询并从 profile 移除插件；DSH 会话历史与中转的内存记录不会被插件改写。
 
-## Watch app (rpk)
+### 第二步：装手表 rpk
 
-Download the `.rpk` for your watch model from [Releases](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent/releases), then sideload it:
+按你的手表型号选包：
 
-| Watch | Screen | Package |
+| 手表 | 屏幕 | rpk 文件 |
 |---|---|---|
-| Xiaomi Watch S5 46mm | 480x480 round | `com.xkdz.watchagent.debug.0.5.1.rpk` |
-| REDMI Watch 6 / REDMI Watch 5 | 432x514 rectangular | `com.xkdz.watchagent.debug.0.5.1-redmi.rpk` |
-| Xiaomi Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466x466 round | `com.xkdz.watchagent.debug.0.5.1-466.rpk` |
+| 小米 Watch S5 46mm | 480×480 圆屏 | `com.xkdz.watchagent.debug.0.5.1.rpk` |
+| REDMI Watch 6 / Watch 5 | 432×514 方屏 | `com.xkdz.watchagent.debug.0.5.1-redmi.rpk` |
+| 小米 Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466×466 圆屏 | `com.xkdz.watchagent.debug.0.5.1-466.rpk` |
 
-> The REDMI rectangular build and the 466x466 round build are layout-adapted but **not yet verified on a real device**; feedback welcome.
+> S5 46mm 版已真机验证；REDMI 方屏版与 466 圆屏版是布局适配，**尚未真机验证**，欢迎反馈。
 
-1. Open AstroBox on your phone or computer and connect your Xiaomi watch. (Mi Fitness / 小米运动健康 does not support installing third-party rpk apps — use AstroBox.)
-2. Go to the device page → Install app / local install （安装应用 / 本地安装）.
-3. Pick the downloaded `.rpk` file and wait for the transfer and installation to finish.
-4. Open 腕上DSH on the watch.
+安装步骤（**小米运动健康不支持装第三方 rpk，必须用 AstroBox**）：
 
-> Note: binary image assets (keyboard/icon PNGs) are not included in this repository snapshot; use the Release `.rpk` to install. The watch sources under `watch/` (round) and `watch-redmi/` (rectangular) are for reference and further development.
+1. 手机或电脑打开 AstroBox，连接你的小米手表。
+2. 进入设备页 → **安装应用 / 本地安装**。
+3. 选择下载好的 `.rpk` 文件，等传输安装完成。
+4. 在手表上打开「腕上DSH」。
 
-## Pairing
+rpk 获取渠道：米坛社区资源帖、AstroBox（审核中/已上架以平台为准），或从本仓库 `watch/` 等源码自行构建。注意仓库快照不含键盘/图标等二进制图片资源，直接装请用发布渠道的成品 rpk；源码供参考与二次开发。
 
-1. Enable the plugin and restart/refresh DSH if the client was already open.
-2. Open **Settings → Watch tasks** (Chinese UI: **设置 → 手表任务**).
-3. The page shows a 6-digit pairing code, expiry countdown, relay URL, permissions, ASR status, model/session selectors, and recent tasks.
-4. Enter the code in the watch app. The code is valid for 10 minutes and is single-use.
-5. Send a task. The dedicated session is created on the first task and reused during this plugin activation; `/session` can target an existing DSH session instead.
+### 第三步：配对
 
-The code can be refreshed with **Refresh pairing code** or `POST /v1/plugin/pairing/refresh` on the relay. A plugin reload or DSH restart registers again and produces a new code; a relay restart clears in-memory state, so the plugin re-registers automatically on 401 and the watch must pair again.
+1. 启用插件，如 DSH 已打开请重启/刷新。
+2. 打开 **设置 → 手表任务**，页面会显示 6 位配对码、过期倒计时、中转地址、权限、ASR 状态、模型/会话选择器和最近任务。
+3. 在手表上输入配对码。配对码 **10 分钟有效、单次使用**。
+4. 发一条任务试试。首条任务会创建专属会话并在本插件激活期间复用；也可用 `/session` 指定已有会话。
 
-## Permissions and approvals
+配对码可在设置页点「刷新配对码」重新生成。插件重载或 DSH 重启会重新注册并生成新码；中转服务重启会清空内存状态，插件收到 401 后自动重新注册，手表需要重新配对。
 
-Default safety posture:
+### 第四步：开语音（可选）
+
+在 **设置 → 手表任务 → 语音识别（ASR）**：
+
+- **推荐**：点「一键授权 DSH 账号」，复用已登录 DSH 的 DeepSeek 账号，不用找 API Key。
+- 或自填 DeepSeek API Key 并保存（自填优先于账号授权）。
+
+凭据存放在 DSH 凭据库，不进插件配置、不进日志。没授权也没填 Key 时，语音任务会直接返回明确错误，不会挂起。DeepSeek ASR 是付费云 API，按 Key 所属账号计费，使用前请确认 DeepSeek 当前价格与条款。
+
+## 权限与审批
+
+默认安全姿态：
 
 ```yaml
 permissionPreset: workspace-write
 approvalPolicy: ask
 ```
 
-- File writes are confined to the workspace by the DSH sandbox.
+- 文件写入被 DSH 沙箱限制在工作区内。
+- 工具调用需要审批时，插件经中转协议 v2 转发到手表（`POST /v1/plugin/approval` + 长轮询 `GET /v1/plugin/approval/:id?wait=25`）。
+- 批准：该工具可执行一次。拒绝或 5 分钟过期：工具被拒，会话被告知用户已拒绝，任务继续或返回错误。
+- 若中转未升级、审批端点返回 404/405/501，插件立即失败关闭，不会挂起等待。
+- `danger-full-access` 不是默认，只能在插件配置里手动开启。
 
-- When a tool call needs approval, DSH raises an approval request. The plugin forwards it to the watch through relay protocol v2 (`POST /v1/plugin/approval` + long-polling `GET /v1/plugin/approval/:id?wait=25`).
-- Approve: the tool may proceed once. Reject or expiration (5 minutes): the tool is denied and the session is told the user rejected it; the task continues or returns an error.
-- If the relay has not been upgraded and approval endpoints return 404/405/501, the plugin fails closed immediately instead of hanging.
-- `danger-full-access` is **not** the default. It remains an explicit manual option in plugin config.
+### 可选：DSH 自动审查（Auto review）
 
-### Optional DSH Auto review integration
+把 `permissionPreset` 设为 `auto`，可让 DSH 的 `@deepseek-ai/dsh-experimental-auto-review` 先逐条评估工具调用，只有被它拒绝并转为审批请求的调用才发到手表。Auto 的官方设计是全主机权限 + 逐条审查，比 `workspace-write` 更宽松，因此不是默认。**开启即表示你信任它的逐条判断；不信任就别开**，默认的 `workspace-write` + 手表审批完整可用。
 
-Set `permissionPreset: auto` to let DSH's `@deepseek-ai/dsh-experimental-auto-review` evaluate each tool call before the watch is involved. Under Auto, only denied calls that DSH turns into approval requests go to the watch. Auto's official design uses full host access with a per-call reviewer, so this is less restrictive than `workspace-write`; it is not the default. Auto review is opt-in only: enabling it means you trust its per-call judgment. If you do not trust it, leave it off — the default `workspace-write` + watch approval flow remains fully available.
+Auto 审查规则（源自 DSH 自动审查文档，本插件按此接入）：
 
-Auto review rules (from DSH's auto-review documentation, as used by this plugin):
+- **低风险 → 放行**：普通项目内工作、同会话内对象的精确清理，直接执行。
+- **中风险 → 放行/拒绝**：不可逆删除既有对象、生产操作、外部写入、安全变更，需要对动作、目标、范围的明确授权；被拒或无法确定则转为手表审批。
+- **高风险 → 一律拒绝**：跨信任边界的敏感外泄永不执行。
+- **意图含糊或授权冲突 → 拒绝。**
+- **审查器故障 → 调用失败**：输出异常或技术错误直接返回错误，不静默执行。
+- 审查器使用当前会话的 provider/模型，每次受支持的工具调用多发一次模型请求，会耗 token，也可能判断失误。原生工具调用与 PTC 内部 `tools.*` 调用会被审查；外层 PTC `run_code` 传输与 PTC 程序内的直接 Node 副作用不在审查路径内。
 
-- **Low risk → allow**: ordinary project-local work and exact cleanup of objects created in the same session execute automatically.
-- **Medium risk → allow/deny**: irreversible deletion of pre-existing objects, production operations, external writes, and security changes require explicit authorization for the action, target, and scope. If denied or unresolved, the call becomes an approval request to the watch.
-- **High risk → always deny**: sensitive exfiltration across a trust boundary is never executed.
-- **Ambiguous effects or conflicting authorization → deny.**
-- **Reviewer failure → fail the call**: malformed reviewer output or technical failure returns an error without executing the tool body; it does not silently run.
-- The reviewer uses the current session's provider/model and makes one additional model request per supported tool call, so it can spend tokens and can make mistakes. Native tool calls and inner PTC `tools.*` calls are reviewed; the outer PTC `run_code` transport and direct Node effects inside a PTC program are outside that review path.
+`approvalPolicy: ask` 时，剩余审批请求由本插件路由到手表。提问（`ask_user_question`）与审批是两回事：带选项的单选问题以 `kind:"question"` 卡片转发；无选项或多选问题目前快速失败并给出说明。
 
-With `approvalPolicy: ask`, the remaining approval requests are routed by this plugin to the watch. Asking a question (`ask_user_question`) is separate from approval: single-select option questions are forwarded as `kind:"question"` cards; questions without options or with multi-select currently fail fast with an explanatory error.
+## 语音任务与 ASR
 
-## Voice tasks and ASR
+手表把压缩录音经中转上传，插件收到 `voice:{format, audioBase64, durationMs}` 且 `text` 为空。
 
-The watch uploads compressed recording metadata through the relay; the plugin receives `voice:{format, audioBase64, durationMs}` with empty `text`.
+- 服务商：`deepseek`（DeepSeek Tool API `POST https://api.deepseek.com/v1/tools/asr`，multipart `file`）。
+- 音频：16-bit PCM WAV 或 Ogg Opus，单次 ASR 请求上限 8 MiB / 120 秒；手表录音为 opus（最长 45 秒），中转另有手表侧限额。
+- 凭据解析顺序：设置页自填 Key → 一键授权 DSH 账号（必须你亲自点过，绝不自动复用）→ 配置文件 `asrApiKey`。DSH 未登录 DeepSeek 账号时，授权会提示先登录或自填 Key。
+- 识别成功后，插件先回 `status:"running"` 并带 `transcript`，手表把语音气泡换成转写文字，再把转写作为普通用户消息发给目标会话；最终 `done`/`error` 结果在可用时也带 `transcript`。
+- 识别为空、网络/HTTP 错误、格式不支持、时长非法、缺 Key，都返回错误并继续监听。音频字节与 Key 永不写入审计日志。
 
-- Supported provider: `deepseek` (DeepSeek Tool API `POST https://api.deepseek.com/v1/tools/asr`, multipart `file`).
-- Supported audio: 16-bit PCM WAV or Ogg Opus, up to 8 MiB and 120 seconds per ASR request. Watch recordings are expected to be WAV 16 kHz mono and at most 60 seconds; the relay enforces watch limits.
-- **ASR credentials (two options).** Recommended: in **Settings → Watch tasks → Speech recognition (ASR)**, click **一键授权 DSH 账号 (One-click authorize DSH account)** to reuse the DeepSeek account already signed in to DSH — no API key to find. Or fill in your own DeepSeek API key and click **Save ASR key** (a self-filled key takes priority over account authorization). Credentials are stored in DSH's credential store, not in the plugin config or logs. Alternatively set `asrApiKey` in config as a fallback.
-- Resolution order: self-filled key saved from Settings → one-click DSH account authorization (only after you explicitly click it; never reused automatically without consent) → config `asrApiKey`. If DSH is not signed in to a DeepSeek account, authorization prompts you to sign in first or fill a key. If neither is configured, a voice task returns `status:"error"` with a clear message and does not hang.
-- On recognition success, the plugin first sends `status:"running"` with `transcript` so the watch can replace its voice bubble, then sends the transcript as a normal user message to the target session. Final `done`/`error` results also carry `transcript` when available.
-- Recognition empty, network/HTTP errors, unsupported format, invalid duration, and missing key all return an error and continue listening. Audio bytes and keys are never written to audit logs.
+## 配置
 
-DeepSeek ASR is a paid cloud API billed to the account that owns the API key; check DeepSeek's current pricing and terms before use.
-
-## Configuration
-
-The plugin row lives in `cordis.patch.yml`; the public defaults are:
+插件行位于 `cordis.patch.yml`，公开默认值：
 
 ```yaml
 - insert:
@@ -133,110 +177,135 @@ The plugin row lives in `cordis.patch.yml`; the public defaults are:
           - https://relay.xk21.top
 ```
 
-| Field | Default | Meaning |
+| 字段 | 默认值 | 说明 |
 |---|---|---|
-| `relayUrls` | `["https://relay.xk21.top"]` | Relay root URLs in priority order. `http`/`https` only; credentials in URLs are rejected. One relay is active at a time; after 3 consecutive transport failures the plugin switches to the next URL and registers there. |
-| `permissionPreset` | `workspace-write` | Applied to the watch target session. `auto`, `workspace-write`, `read-only`, or `danger-full-access` depending on your DSH profile. `danger-full-access` is manual-only. |
-| `approvalPolicy` | `ask` | `ask` forwards approvals via protocol v2; `never` rejects without asking the user. |
-| `asrProvider` | `deepseek` | Only `deepseek` is implemented; other values are reserved for future local Whisper support and currently fail explicitly. |
-| `asrApiKey` | `""` | Optional config-file fallback for the ASR key. Prefer saving the key in Settings so it goes to DSH's credential store. Never log or print this value. |
-| `model` | `""` | Initial model for the dedicated session (`provider/model`); empty follows DSH's default. Runtime `/model` overrides it. |
-| `targetSessionId` | `""` | Initial target DSH session id; empty uses the plugin-owned session. Runtime `/session` overrides it. |
-| `sessionCwd` | `""` | Working directory for the dedicated session. Empty uses DSH's default working directory; relative paths resolve against it. |
-| `auditLogPath` | `logs/watch-agent/audit.jsonl` | Sanitized JSONL audit log, relative to DSH's default working directory. Empty disables the file. |
+| `relayUrls` | `["https://relay.xk21.top"]` | 中转根地址，按优先级；仅 `http`/`https`，拒绝带凭据的 URL。同时只用一个中转，连续 3 次传输失败后切到下一个并在那里重新注册。 |
+| `permissionPreset` | `workspace-write` | 应用于手表目标会话。视 DSH profile 可为 `auto`、`workspace-write`、`read-only`、`danger-full-access`；最后一项只能手动开启。 |
+| `approvalPolicy` | `ask` | `ask` 经协议 v2 转发审批；`never` 不问用户直接拒绝。 |
+| `asrProvider` | `deepseek` | 目前只实现了 `deepseek`；其他值为未来本地 Whisper 预留，现会明确报错。 |
+| `asrApiKey` | `""` | 配置文件兜底 Key。优先在设置页保存进 DSH 凭据库。永不打印此值。 |
+| `model` | `""` | 专属会话初始模型（`provider/model`）；空则跟随 DSH 默认。运行时 `/model` 可覆盖。 |
+| `targetSessionId` | `""` | 初始目标会话 id；空则用插件专属会话。运行时 `/session` 可覆盖。 |
+| `sessionCwd` | `""` | 专属会话工作目录；空则用 DSH 默认目录，相对路径相对它解析。 |
+| `auditLogPath` | `logs/watch-agent/audit.jsonl` | 脱敏 JSONL 审计日志，相对 DSH 默认目录；空则禁用文件。 |
 
-Runtime overrides (`/model`, `/session`, and the Settings selects) live in plugin memory and reset on reload. A plugin reload also re-registers with the relay, so the watch must pair again.
+运行时覆盖（`/model`、`/session`、设置页选择器）只存在插件内存，重载即重置；插件重载也会向中转重新注册，手表需重新配对。
 
-## Watch text controls
+## 手表文字指令
 
-The relay protocol stays unchanged; reserved leading text commands are intercepted before session delivery. Other `/...` text passes through as a task.
+中转协议不变，以下保留前缀在投递会话前被插件拦截；其他 `/...` 文本按普通任务透传。
 
-| Text | Action |
+| 文本 | 作用 |
 |---|---|
-| `/model` | Show current model |
-| `/model list` | List available provider/model pairs |
-| `/model provider/model` | Validate and select the model for the target session |
-| `/session` | Show current target session |
-| `/session list` | List non-archived, non-subagent sessions |
-| `/session session-…` | Resume/select an existing DSH session as the watch target |
-| `/session auto` | Return to the plugin-owned dedicated session |
+| `/model` | 查看当前模型 |
+| `/model list` | 列出可用 provider/model |
+| `/model provider/model` | 校验并选择目标会话模型 |
+| `/session` | 查看当前目标会话 |
+| `/session list` | 列出未归档、非子代理的会话 |
+| `/session session-…` | 指定已有 DSH 会话为手表目标 |
+| `/session auto` | 回到插件专属会话 |
 
-The Settings page has matching **Current model** / **Target session** selects and **Apply** buttons. Archived sessions are excluded.
+设置页有对应的「当前模型 / 目标会话」选择器与应用按钮；已归档会话被排除。
 
-## Protocol summary
+## 协议摘要
 
-Relay base default: `https://relay.xk21.top`.
+默认中转：`https://relay.xk21.top`。
 
-- `POST /v1/plugin/register` — `{"name":"dsh-watch-agent"}`; returns plugin credentials and pairing code.
-- `POST /v1/plugin/pairing/refresh` — authenticated; returns a new pairing code.
-- `GET /v1/plugin/poll?wait=25` — authenticated long poll; returns text and/or voice commands.
-- `POST /v1/plugin/result` — authenticated; `running` / `done` / `error` with optional `transcript`.
-- `POST /v1/plugin/approval` — authenticated; sends `{taskId, approvalId, kind, title, detail, options?}`.
-- `GET /v1/plugin/approval/:approvalId?wait=25` — authenticated long poll for approve/reject/optionId/pending/expired.
+- `POST /v1/plugin/register` — `{"name":"dsh-watch-agent"}`；返回插件凭据与配对码。
+- `POST /v1/plugin/pairing/refresh` — 需鉴权；返回新配对码。
+- `GET /v1/plugin/poll?wait=25` — 鉴权长轮询；返回文本和/或语音指令。
+- `POST /v1/plugin/result` — 鉴权；`running` / `done` / `error`，可带 `transcript`。
+- `POST /v1/plugin/approval` — 鉴权；发送 `{taskId, approvalId, kind, title, detail, options?}`。
+- `GET /v1/plugin/approval/:approvalId?wait=25` — 鉴权长轮询批准/拒绝/选项/待定/过期。
 
-Authenticated plugin requests send `Authorization: Bearer <pluginToken>` and `x-plugin-id: <pluginId>`, as required by the deployed relay's `pluginAuth()`. `pluginToken` and `pluginId` stay in Host memory only; they are not written to config, session, RPC responses, or logs. Pairing codes are intentionally visible on the Settings page and in audit logs.
+插件鉴权请求同时发送 `Authorization: Bearer <pluginToken>` 与 `x-plugin-id: <pluginId>`。`pluginToken` 与 `pluginId` 只存在 Host 内存，不写配置、会话、RPC 响应或日志。配对码有意显示在设置页与审计日志中。协议详情见 [docs/protocol.md](docs/protocol.md)。
 
-## Security and privacy
+## 安全与隐私
 
-- The relay credentials are memory-only and are re-registered after every reload; no token is persisted by the plugin.
-- ASR keys are stored either in DSH's credential store (Settings input) or the explicit `asrApiKey` config fallback. They are never returned to the browser or written to audit logs. ASR audio is processed in memory and sent only to `api.deepseek.com`.
-- The audit log contains pairing codes, task ids, approval titles/details/option labels, result previews up to 280 characters, and voice duration/byte/transcript-character counts. It never contains plugin tokens, pluginId, API keys, audio bytes, or full transcripts.
-- The plugin does not modify DSH session files or other plugins' files directly; it uses DSH's public Agent/Session/Approval/UserQuestions APIs.
+- 中转凭据只存内存，每次重载重新注册，插件不持久化任何 token。
+- ASR Key 存 DSH 凭据库（设置页输入）或显式配置兜底，永不回传浏览器、永不写审计日志。ASR 音频只在内存处理，只发往 `api.deepseek.com`。
+- 审计日志包含配对码、任务 id、审批标题/详情/选项、280 字内结果预览、语音时长/字节/转写字数；永不包含插件 token、pluginId、API Key、音频字节或完整转写。
+- 插件不直接改 DSH 会话文件或其他插件文件，只用 DSH 公开的 Agent/Session/Approval/UserQuestions API。
+- **中转隐私提示**：传输是 HTTPS，但指令、语音、结果会以明文经过中转内存（不落盘，任务过期清理），尚未做端到端加密（在路线图上）。介意的话请自托管中转。
 
-## Relay server
+## 中转服务与自托管
 
-Watch and computer both connect out to a relay (long polling), so it works beyond the LAN.
+手表与电脑都向外连接中转（长轮询），所以能跨局域网使用。
 
-- **Default public relay**: `https://relay.xk21.top`, zero configuration. **Privacy note**: transport is HTTPS, but commands, voice audio, and results pass through relay memory in plaintext (not written to disk; tasks expire). If that bothers you, self-host.
-- **Self-host**: `relay/` is a zero-dependency Node.js implementation (`server.js`, Node >= 18); `install-relay.sh` is a reference deployment (systemd + nginx reverse proxy + HTTPS). After deploying, point the plugin settings and the relay address in the watch source (`watch/src/pages/index/index.ux`) at your relay and rebuild the rpk. A Cloudflare Workers draft (`relay/worker.js`) is included but not production-verified.
-- End-to-end encryption is not implemented yet; it is on the roadmap. Protocol details: [docs/protocol.md](docs/protocol.md).
+- **默认公共中转**：`https://relay.xk21.top`，零配置开箱即用。
+- **自托管**：`relay/` 是零依赖 Node.js 实现（`server.js`，Node >= 18），`install-relay.sh` 是参考部署（systemd + nginx 反代 + HTTPS）。部署后把插件设置与手表源码（`watch/src/pages/index/index.ux`）里的中转地址改成你的，重新构建 rpk。`relay/worker.js` 是 Cloudflare Workers 草稿，未做生产验证。
 
-## Known limitations
+## 常见问题（FAQ）
 
-- Relay state is in memory. A relay restart drops devices and pending tasks; the watch must pair again. Backup relay switching also requires re-pairing because relays share no state.
-- The dedicated session is recreated after a plugin/DSH reload. Use `/session` to target an existing persisted session, but avoid sending concurrent manual input while a watch task is running.
-- Approval expiry is 5 minutes and fails closed. If the relay lacks v2 approval endpoints, approval fails immediately with an error.
-- `ask_user_question` supports single-select questions with options only; free-text or multi-select questions fail fast with an explanatory error.
-- Auto review is experimental and uses full host access; see its rules above. `workspace-write` + `approvalPolicy: ask` is the default.
-- Windows `workspace-write` depends on DSH's sandbox being able to provision directory permissions. If DSH reports a Windows ACL failure, fix the workspace permissions or use an appropriate DSH permission mode; the plugin cannot bypass the operating-system sandbox.
-- Voice ASR depends on DeepSeek's cloud API and valid billing/network access; the plugin does not retry ASR charges.
+**Q：小米运动健康能装 rpk 吗？**
+A：不能。第三方 rpk 必须用 AstroBox 连接手表安装（设备 → 安装应用 → 选 rpk）。
 
-- The round watch app is verified on **Xiaomi Watch S5 46mm (480x480)**. The rectangular build targets **REDMI Watch 6 / Watch 5 (432x514)** and the 466 round build targets **Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm (466x466)**; neither is yet verified on a real device; other models/resolutions are untested and the layout may clip.
-- Voice recording is at most 45 seconds (opus) and non-realtime: recognition happens after you release and send, with a few seconds of latency.
-- The rpk is sideloaded; it is not listed in Xiaomi's app store.
+**Q：手表和电脑必须在同一局域网吗？**
+A：不用。两者都联网、能访问中转即可，人在外面也能给家里的电脑下任务，前提是电脑开着且 DSH 在运行。
 
-## Development and release
+**Q：配对码过期或手表提示重新配对？**
+A：配对码 10 分钟有效且单次使用；插件重载、DSH 重启、中转重启后都需要重新配对。在设置 → 手表任务刷新配对码，手表重新输入即可。
+
+**Q：语音没反应或报错？**
+A：先确认设置页已一键授权 DSH 账号或自填了 DeepSeek API Key，且账号有余额；再看手表状态行报错。录音最长 45 秒，松手发送后识别有几秒延迟，不是实时通话。
+
+**Q：审批卡没到手表，任务卡住了？**
+A：确认 `approvalPolicy` 为 `ask` 且中转支持协议 v2；审批 5 分钟过期并失败关闭。也可以在 DSH 设置页看最近任务状态排查。
+
+**Q：我的手表型号不在表里能用吗？**
+A：同分辨率机型大概率可装同包（如 466 圆屏包覆盖 S3/S4/S5 41mm），但未真机验证的机型布局可能裁切，欢迎反馈。小米手环因无原生 fetch/录音限制暂不支持。
+
+**Q：数据会经过作者服务器吗？**
+A：默认公共中转会以明文经过其内存（HTTPS 传输、不落盘）。介意可按上文自托管中转，插件与手表都指向自己的地址。
+
+**Q：为什么默认不是完全权限？**
+A：手表上误触或语音误识别的代价太大。默认 `workspace-write` + 手表审批，危险操作逐条在腕上确认；完全权限只能手动开启，后果自负。
+
+## 已知限制
+
+- 中转状态在内存：中转重启会丢设备与待处理任务，手表需重新配对；切换备用中转同样需重新配对（中转间不共享状态）。
+- 专属会话在插件/DSH 重载后重建。可用 `/session` 指定已有持久会话，但手表任务运行期间避免同时手动输入。
+- 审批 5 分钟过期并失败关闭；中转缺 v2 审批端点时审批立即报错。
+- `ask_user_question` 只支持带选项的单选；自由文本或多选快速失败并说明。
+- Auto review 是实验功能且使用全主机权限，见上文；默认是 `workspace-write` + `approvalPolicy: ask`。
+- Windows 上 `workspace-write` 依赖 DSH 沙箱能配置目录权限。若 DSH 报 Windows ACL 失败，请修复工作区权限或改用合适的 DSH 权限模式；插件无法绕过操作系统沙箱。
+- 语音 ASR 依赖 DeepSeek 云 API 与有效计费/网络；插件不会重试 ASR 扣费请求。
+- 圆屏版已在**小米 Watch S5 46mm（480×480）**真机验证；方屏版（REDMI Watch 6/5，432×514）与 466 圆屏版（S3/S4/S4 Sport/S4 41mm/S5 41mm）尚未真机验证；其他型号/分辨率未测试，布局可能裁切。
+- 语音录音最长 45 秒（opus）、非实时：松手发送后才识别，有几秒延迟。
+- rpk 为侧载安装，未上架小米应用商店。
+
+## 开发与发布
 
 ```powershell
-# run tests
+# 跑测试
 node --test tests/watch-agent/*.test.mjs
 
-# build the npm-pack tarball
+# 打 npm tarball
 npm pack
 ```
 
-The repository includes `tests/watch-agent/` and `tests/` is excluded from the published package by `package.json` `files`. See `plugin-index.json` (and the identical `index.json`) for the DSH custom plugin index entry used by the Discover page.
+仓库含 `tests/watch-agent/`，`tests/` 被 `package.json` 的 `files` 排除在发布包外。`plugin-index.json`（与相同的 `index.json`）是 DSH 自定义插件索引条目，供发现页使用。
 
-## Repository layout
+## 仓库结构
 
 ```
-package.json / cordis.patch.yml   DSH plugin bundle manifest and patch layer
-index.js / client.js / lib/       DSH plugin code
-locale/                           UI strings
-watch/                            Watch rpk source, round 480x480 (Vela JS quick app)
-watch-redmi/                      Watch rpk source, rectangular 432x514 (REDMI Watch 5/6)
-watch-466/                        Watch rpk source, round 466x466 (Watch S3/S4/S5 41mm)
-relay/                            Relay server (Node zero-dependency + Workers draft)
-tests/watch-agent/                Plugin unit tests
-tests/protocol/                   Relay protocol end-to-end tests
-docs/protocol.md                  Relay protocol specification
-plugin-index.json                 DSH custom plugin index entry
+package.json / cordis.patch.yml   DSH 插件包清单与补丁层
+index.js / client.js / lib/       DSH 插件代码
+locale/                           界面文案
+watch/                            手表 rpk 源码，圆屏 480×480（Vela JS 快应用）
+watch-redmi/                      手表 rpk 源码，方屏 432×514（REDMI Watch 5/6）
+watch-466/                        手表 rpk 源码，圆屏 466×466（Watch S3/S4/S5 41mm）
+relay/                            中转服务（Node 零依赖 + Workers 草稿）
+tests/watch-agent/                插件单元测试
+tests/protocol/                   中转协议端到端测试
+docs/protocol.md                  中转协议规范
+plugin-index.json                 DSH 自定义插件索引条目
 ```
 
-## Credits
+## 致谢
 
-- Chinese pinyin input method from [NEORUAA/Vela_input_method](https://github.com/NEORUAA/Vela_input_method) (MIT; LICENSE kept at `watch/src/components/InputMethod/LICENSE`).
+- 中文拼音输入法来自 [NEORUAA/Vela_input_method](https://github.com/NEORUAA/Vela_input_method)（MIT；LICENSE 保留在 `watch/src/components/InputMethod/LICENSE`）。
 
-## License
+## 许可证
 
-MIT — see [LICENSE](LICENSE).
+MIT — 见 [LICENSE](LICENSE)。
