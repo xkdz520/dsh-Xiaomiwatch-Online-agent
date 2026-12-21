@@ -91,9 +91,9 @@ dsh plugin --profile web remove dsh-xiaomiwatch-online-agent
 
 | 手表 | 屏幕 | rpk 文件 |
 |---|---|---|
-| 小米 Watch S5 46mm | 480×480 圆屏 | `com.xkdz.watchagent.debug.0.5.1.rpk` |
-| REDMI Watch 6 / Watch 5 | 432×514 方屏 | `com.xkdz.watchagent.debug.0.5.1-redmi.rpk` |
-| 小米 Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466×466 圆屏 | `com.xkdz.watchagent.debug.0.5.1-466.rpk` |
+| 小米 Watch S5 46mm | 480×480 圆屏 | [com.xkdz.watchagent.debug.0.5.1.rpk](dist/com.xkdz.watchagent.debug.0.5.1.rpk) |
+| REDMI Watch 6 / Watch 5 | 432×514 方屏 | [com.xkdz.watchagent.debug.0.5.1-redmi.rpk](dist/com.xkdz.watchagent.debug.0.5.1-redmi.rpk) |
+| 小米 Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466×466 圆屏 | [com.xkdz.watchagent.debug.0.5.1-466.rpk](dist/com.xkdz.watchagent.debug.0.5.1-466.rpk) |
 
 > S5 46mm 版已真机验证；REDMI 方屏版与 466 圆屏版是布局适配，**尚未真机验证**，欢迎反馈。
 
@@ -104,7 +104,7 @@ dsh plugin --profile web remove dsh-xiaomiwatch-online-agent
 3. 选择下载好的 `.rpk` 文件，等传输安装完成。
 4. 在手表上打开「腕上DSH」。
 
-rpk 获取渠道：米坛社区资源帖、AstroBox（审核中/已上架以平台为准），或从本仓库 `watch/` 等源码自行构建。注意仓库快照不含键盘/图标等二进制图片资源，直接装请用发布渠道的成品 rpk；源码供参考与二次开发。
+rpk 可直接在本仓库 [`dist/`](dist/) 目录下载（点上表链接，进文件页点 Download raw file），没有米坛/AstroBox 也能装；也可从米坛社区资源帖、AstroBox 获取，或从本仓库 `watch/` 等源码自行构建。
 
 ### 第三步：配对
 
@@ -235,31 +235,6 @@ Auto 审查规则（源自 DSH 自动审查文档，本插件按此接入）：
 - **默认公共中转**：`https://relay.xk21.top`，零配置开箱即用。
 - **自托管**：`relay/` 是零依赖 Node.js 实现（`server.js`，Node >= 18），`install-relay.sh` 是参考部署（systemd + nginx 反代 + HTTPS）。部署后把插件设置与手表源码（`watch/src/pages/index/index.ux`）里的中转地址改成你的，重新构建 rpk。`relay/worker.js` 是 Cloudflare Workers 草稿，未做生产验证。
 
-## 常见问题（FAQ）
-
-**Q：小米运动健康能装 rpk 吗？**
-A：不能。第三方 rpk 必须用 AstroBox 连接手表安装（设备 → 安装应用 → 选 rpk）。
-
-**Q：手表和电脑必须在同一局域网吗？**
-A：不用。两者都联网、能访问中转即可，人在外面也能给家里的电脑下任务，前提是电脑开着且 DSH 在运行。
-
-**Q：配对码过期或手表提示重新配对？**
-A：配对码 10 分钟有效且单次使用；插件重载、DSH 重启、中转重启后都需要重新配对。在设置 → 手表任务刷新配对码，手表重新输入即可。
-
-**Q：语音没反应或报错？**
-A：先确认设置页已一键授权 DSH 账号或自填了 DeepSeek API Key，且账号有余额；再看手表状态行报错。录音最长 45 秒，松手发送后识别有几秒延迟，不是实时通话。
-
-**Q：审批卡没到手表，任务卡住了？**
-A：确认 `approvalPolicy` 为 `ask` 且中转支持协议 v2；审批 5 分钟过期并失败关闭。也可以在 DSH 设置页看最近任务状态排查。
-
-**Q：我的手表型号不在表里能用吗？**
-A：同分辨率机型大概率可装同包（如 466 圆屏包覆盖 S3/S4/S5 41mm），但未真机验证的机型布局可能裁切，欢迎反馈。小米手环因无原生 fetch/录音限制暂不支持。
-
-**Q：数据会经过作者服务器吗？**
-A：默认公共中转会以明文经过其内存（HTTPS 传输、不落盘）。介意可按上文自托管中转，插件与手表都指向自己的地址。
-
-**Q：为什么默认不是完全权限？**
-A：手表上误触或语音误识别的代价太大。默认 `workspace-write` + 手表审批，危险操作逐条在腕上确认；完全权限只能手动开启，后果自负。
 
 ## 已知限制
 
@@ -292,6 +267,7 @@ npm pack
 package.json / cordis.patch.yml   DSH 插件包清单与补丁层
 index.js / client.js / lib/       DSH 插件代码
 locale/                           界面文案
+dist/                             手表 rpk 成品（v0.5.1，三种屏幕，直接下载安装）
 watch/                            手表 rpk 源码，圆屏 480×480（Vela JS 快应用）
 watch-redmi/                      手表 rpk 源码，方屏 432×514（REDMI Watch 5/6）
 watch-466/                        手表 rpk 源码，圆屏 466×466（Watch S3/S4/S5 41mm）
