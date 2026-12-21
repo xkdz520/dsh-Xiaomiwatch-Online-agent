@@ -5,12 +5,12 @@
     "name": "腕上DSH",
     "description": "抬腕说话，电脑干活。腕上DSH 让你在小米手表上直接给桌面端DeepSeek Harness 下达任务：按住说话或打字发送，DSH 立刻开工；需要权限时审批卡弹到手表，长按批准，不用跑回电脑前。插件端支持切模型、换会话，回复大字清晰。电脑与手表只需联网，不限于局域网。\n\n⚠️ 需配合电脑端 DSH 插件使用。把下面这段提示词复制发给你的DeepSeek Harness，它会自动装好：\n\n「请帮我安装腕上DSH的配套插件：执行 dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent 安装并启用，确认设置里出现『手表任务』并显示 6 位配对码。保持默认权限（workspace-write + 手表审批），语音识别优先用一键授权 DSH 账号，不要让我填 API key。装好后告诉我配对码，我要在手表上输入。」\n\n然后打开手表上的腕上DSH，输入配对码即可连接。\n\n语音ASR会产生0.78元/每小时的费用(单次语音发送最多45s)，这笔支出由DeepSeek官方在你的DSH余额扣(保命tips这钱不是我吃了)\n如果有自己有更合适的ASR key，我在插件设置预留了自定义key的接口\n\n其他型号手表会在米坛社区测试得到反馈确认没问题之后上架AstroBox\n\n开源项目，协议公开可自建中转(目前是我免费提供的中转服务器，叠甲：阿里云正规服务器和工信部公安备案域名，没有也不会有任何非法用途以及违反用户隐私协议的行为)",
     "preview": [
-      "media/28618.webp",
-      "media/28619.png",
-      "media/28620.webp"
+      "media/预览3.webp",
+      "media/预览1.webp",
+      "media/预览2.webp"
     ],
     "icon": "media/28584.webp",
-    "cover": "media/28632.png",
+    "cover": "media/封面v12.png",
     "author": [
       {
         "name": "xkdz3",
@@ -23,6 +23,16 @@
     "xmws5": {
       "version": "0.5.1",
       "file_name": "downloads/腕上DSH S5版 rpk v0.5.1",
+      "versionCode": 15
+    },
+    "xmrw6": {
+      "version": "0.5.1",
+      "file_name": "downloads/com.xkdz.watchagent.debug.0.5.1-redmi.rpk",
+      "versionCode": 15
+    },
+    "xmrw5": {
+      "version": "0.5.1",
+      "file_name": "downloads/com.xkdz.watchagent.debug.0.5.1-redmi.rpk",
       "versionCode": 15
     }
   },
