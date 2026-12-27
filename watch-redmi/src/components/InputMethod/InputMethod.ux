@@ -1,10 +1,10 @@
 <template>
-  <div class="page" style="flex-direction: column; height: {{hide ? '0px' : 'auto'}}; overflow: {{hide ? 'hidden' : 'visible'}};">
+  <div class="page" style="position:relative;left:0px;top:0px;width:432px;height:{{hide ? '0px' : '326px'}};flex-direction:column;overflow:visible;">
     <!-- 键盘内容懒建：外 if 保证键盘隐藏时整个子树不进 VDOM（chat/search 首进 1s 卡顿根因：
          旧实现 show 只是不可见，200+ 节点/图片在进页瞬间全部创建），首次弹出才创建，
          之后 keyboardCreated 保活、hide 切换只走内层 show 显隐，不重复重建。 -->
-    <div if="{{!hide || keyboardCreated}}">
-      <div show="{{!hide}}" style="background-color:black;flex-direction: column;" >
+    <div if="{{!hide || keyboardCreated}}" style="width:432px;height:326px;">
+      <div show="{{!hide}}" style="position:relative;width:432px;height:326px;background-color:black;flex-direction:column;" >
       <!-- 拼音小字行：键盘框外上方单独一行，黑底覆盖，仅中/日模式且有 cval 时显示，只展示不可点。
            circle 屏彻底不建此节点（键盘固定 480x321，外置 28px 行会挤压键盘且顶部多一条黑条），
            circle 的拼音改在键盘内部绝对定位显示；if 而非 show：show 隐藏时节点仍在 VDOM，
@@ -159,99 +159,62 @@
           <img style="position: absolute;top:204px;left:78px;" src="./assets/full/up.png" @click="onBtnClick('down')" show="{{downFlag==='down'}}" />
         </div>
       </div>
-      <!-- 方屏67 -->
-      <div if="{{screentype==='rect'}}" style="width: 100%;height: 255px;flex-direction: column">
-        <!-- 九键中文 -->
-        <div if="{{keyboardtype=='T9' && !numFlag}}" style="position:absolute;top:-11px;width:100%;height:276px;justify-content: center;">
-          <div style="top:77px;height:189px;width:100%;align-items: stretch;justify-content: space-between;flex-direction: column;padding:6px 3px">
-            <div class="keyboard-rows-rect-t9">
-              <text class="calbtnt9 calbtnt9-rect" @click="onSelect('select')">
-                选择
-                <span if="{{waitingList.length != 0}}" class="waiting-keys" style="color:rgb(13,132,255);" @click="onSelectWaiting(waitingIndex)">
-                  {{waitingList[waitingIndex].toUpperCase()}}
-                </span>
-              </text>
-              <text class="calbtnt9 calbtnt9-rect" for="{{item in keys['t9'][0]}}" @click="onSelect(item)">{{item.toUpperCase()}}</text>
-            </div>
-            <div class="keyboard-rows-rect-t9">
-              <text class="calbtnt9 calbtnt9-rect" for="{{item in keys['t9'][1]}}" @click="onSelect(item)">{{item.toUpperCase()}}</text>
-            </div>
-            <div class="keyboard-rows-rect-t9">
-              <text class="calbtnt9 calbtnt9-rect" for="{{item in keys['t9'][2]}}" @click="onSelect(item)">{{item.toUpperCase()}}</text>
-            </div>
-          </div>
+      <!-- 方屏432x514：定宽全键盘，全部绝对定位，不横滚、不靠flex分配宽度。
+           旧版容器链 width:100% 逐层收缩，键盘挤在左半边（v0.5.2真机实测），故每层写死432px。 -->
+      <div if="{{screentype==='rect'}}" style="position:relative;left:0px;top:0px;width:432px;height:326px;background-color:black;">
+        <!-- 工具栏：语言/返回 + 候选词 + 删除 -->
+        <text class="rk" style="left:6px;top:4px;width:54px;font-size:24px;" if="{{!numFlag && lang==='cn'}}" @click="onBtnClick('lang')">中</text>
+        <text class="rk" style="left:6px;top:4px;width:54px;font-size:22px;" if="{{!numFlag && lang==='en'}}" @click="onBtnClick('lang')">EN</text>
+        <text class="rk" style="left:6px;top:4px;width:54px;font-size:20px;" if="{{numFlag}}" @click="onBtnClick('switchCn')">返回</text>
+        <div style="position:absolute;left:66px;top:4px;width:294px;height:52px;background-color:#262626;border-radius:26px;border:3px solid #333333;"></div>
+        <div style="position:absolute;left:78px;top:10px;width:228px;height:40px;flex-direction:row;overflow:hidden;">
+          <text class="rcand" for="{{resultRow0}}" @click="onRsSelect(resultRow0[$idx])">{{resultRow0[$idx]}}</text>
+          <text class="rcand-hint" if="{{resultRow0.length===0 && !numFlag && lang==='cn'}}">拼音输入</text>
+          <text class="rcand-hint" if="{{resultRow0.length===0 && !numFlag && lang==='en'}}">英文输入</text>
+          <text class="rcand-hint" if="{{numFlag}}">数字符号</text>
         </div>
-        <div else style="position:absolute;top:-11px;width:100%;height:276px;justify-content: center">
-          <progress percent="{{percent67}}" style="position:absolute;bottom: 12px;width:80px;color:#ffffff;stroke-width:6px;layer-color:#262626;"></progress>
-          <scroll id="keyboard67" scroll-x="{{true}}" onscroll="handelScroll">
-            <div if="{{!numFlag}}" style="left: 6px; flex-direction: column;">
-              <div static style="margin-left: 0px;margin-top: 0px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['full'][0]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
-              <div static style="margin-left: 32px;margin-top: -5px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['full'][1]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
-              <div static style="margin-left: 64px;margin-top: -5px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['full'][2]}}" @click="onSelect(item)">{{item}}</text>
-                <img static src="./assets/horizontal/space.png" style="width: 60px;height: 60px;" @click="onBtnClick('space')" />
-              </div>
-            </div>
-            <div if="{{numFlag && !numFlag_jp}}" style="left: 6px; flex-direction: column;">
-              <div static style="margin-left: 0px;margin-top: 0px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['sign'][0]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
-              <div static style="margin-left: 32px;margin-top: -5px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['sign'][1]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
-              <div static style="margin-left: 64px;margin-top: -5px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['sign'][2]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
-            </div>
-            <div if="{{numFlag_jp}}" style="left: 6px; flex-direction: column;">
-              <div static style="margin-left: 0px;margin-top: 0px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['sign_jp'][0]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
-              <div static style="margin-left: 32px;margin-top: -5px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['sign_jp'][1]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
-              <div static style="margin-left: 64px;margin-top: -5px;height: 60px;">
-                <text class="calbtn67" for="{{item in keys['sign_jp'][2]}}" @click="onSelect(item)">{{item}}</text>
-              </div>
+        <text class="rk" style="left:310px;top:4px;width:46px;font-size:20px;background-color:rgba(38,38,38,0);border:0px;" if="{{resultRow0.length>0}}" @click="onBtnClick('down')">展开</text>
+        <img src="./assets/horizontal/del.png" style="position:absolute;left:366px;top:4px;width:60px;height:52px;" @click="onBtnClick('D')" />
+        <!-- 字母/符号三行：每键40px宽，步进42px -->
+        <div style="position:absolute;left:0px;top:64px;width:432px;height:60px;" if="{{!numFlag}}">
+          <text class="rk" style="left:{{6+$idx*42}}px;top:0px;" for="{{item in keys['full'][0]}}" @click="onSelect(item)">{{item}}</text>
+        </div>
+        <div style="position:absolute;left:0px;top:128px;width:432px;height:60px;" if="{{!numFlag}}">
+          <text class="rk" style="left:{{27+$idx*42}}px;top:0px;" for="{{item in keys['full'][1]}}" @click="onSelect(item)">{{item}}</text>
+        </div>
+        <div style="position:absolute;left:0px;top:192px;width:432px;height:60px;" if="{{!numFlag}}">
+          <text class="rk" style="left:6px;top:0px;width:61px;font-size:22px;" if="{{lang==='en' && !upperFlag}}" @click="onBtnClick('switchUpper')">Aa</text>
+          <text class="rk" style="left:6px;top:0px;width:61px;font-size:22px;background-color:#1d5fd6;" if="{{lang==='en' && upperFlag}}" @click="onBtnClick('switchLow')">AA</text>
+          <text class="rk" style="left:6px;top:0px;width:61px;font-size:24px;" if="{{lang!=='en'}}" @click="onBtnClick('punct4')">！</text>
+          <text class="rk" style="left:{{71+$idx*42}}px;top:0px;" for="{{item in keys['full'][2]}}" @click="onSelect(item)">{{item}}</text>
+          <text class="rk" style="left:367px;top:0px;width:59px;" @click="onBtnClick('punct1')">，</text>
+        </div>
+        <div style="position:absolute;left:0px;top:64px;width:432px;height:60px;" if="{{numFlag}}">
+          <text class="rk" style="left:{{6+$idx*42}}px;top:0px;" for="{{item in keys['sign'][0]}}" @click="onSelect(item)">{{item}}</text>
+        </div>
+        <div style="position:absolute;left:0px;top:128px;width:432px;height:60px;" if="{{numFlag}}">
+          <text class="rk" style="left:{{6+$idx*42}}px;top:0px;" for="{{item in keys['sign'][1]}}" @click="onSelect(item)">{{item}}</text>
+        </div>
+        <div style="position:absolute;left:0px;top:192px;width:432px;height:60px;" if="{{numFlag}}">
+          <text class="rk" style="left:{{27+$idx*42}}px;top:0px;" for="{{item in keys['sign'][2]}}" @click="onSelect(item)">{{item}}</text>
+        </div>
+        <!-- 底行：123/返回 + 空格 + 标点 -->
+        <div style="position:absolute;left:0px;top:256px;width:432px;height:60px;">
+          <text class="rk" style="left:6px;top:0px;width:70px;font-size:22px;" if="{{!numFlag}}" @click="onBtnClick('switchNum')">123</text>
+          <text class="rk" style="left:6px;top:0px;width:70px;font-size:22px;" if="{{numFlag}}" @click="onBtnClick('switchCn')">返回</text>
+          <text class="rk" style="left:80px;top:0px;width:228px;font-size:22px;" @click="onBtnClick('space')">空格</text>
+          <text class="rk" style="left:312px;top:0px;width:56px;" @click="onBtnClick('punct2')">。</text>
+          <text class="rk" style="left:372px;top:0px;width:54px;" if="{{!numFlag}}" @click="onBtnClick('punct3')">？</text>
+          <text class="rk" style="left:372px;top:0px;width:54px;" if="{{numFlag}}" @click="onBtnClick('punct1')">，</text>
+        </div>
+        <!-- 候选展开层 -->
+        <div style="position:absolute;left:0px;top:0px;width:432px;height:326px;background-color:black;" if="{{downFlag==='down'}}">
+          <scroll class="expanded-scroll" scroll-y="{{true}}" style="position:absolute;left:10px;top:0px;width:412px;height:258px;">
+            <div class="expanded-candidates">
+              <text class="calbtn-down-text" for="{{item in resultList2}}" @click="onRsSelect(item)">{{item}}</text>
             </div>
           </scroll>
-        </div>
-        <div style="width: 100%; flex-direction: row; justify-content: center; top:6px; padding:0 6px;">
-          <img src="./assets/horizontal/cn.png" style="padding: 6px;width: 60px;height: 60px;" @click="onBtnClick('lang')" if="{{(downFlag==='' && !numFlag && lang==='cn') && langlock!=='jp'}}" />
-          <img src="./assets/horizontal/jp.png" style="padding:6px;width:60px;height:60px;" @click="onBtnClick('lang')" if="{{(downFlag==='' && !numFlag && lang==='jp') && langlock!=='jp'}}" />
-          <img src="./assets/horizontal/123.png" style="margin-left:6px;padding:6px;width:60px;height:60px;" @click="onBtnClick('switchNum_jp')" if="{{downFlag==='' && !numFlag && lang==='jp'}}" />
-          <div if="{{(lang === 'cn' || lang === 'jp') && !numFlag}}" style="margin-left: 6px;flex: 1;height: 60px;background-color:#262626;border-color: #333333; border-width: 3px; border-radius: 100px;flex-direction: row;align-items:center">
-            <!-- 候选横滚行：整词在前、单字随后（拼音已在键盘上方独立小字行显示，这里不放 cval） -->
-            <scroll id="cvalWaiting" scroll-x="{{true}}" style="position:absolute;width: 85%;height: 42px;">
-              <div static style="position: absolute;left: 0px;height: 42px;padding-left:20px;padding-right:20px">
-                <text for="{{resultRow0}}" show="{{resultRow0.length > $idx}}" class="calbtn02" style="padding-right:10px" @click="onRsSelect(resultRow0[$idx])">{{resultRow0[$idx]}}</text>
-              </div>
-            </scroll>
-            <img if="{{resultRow0.length > 0}}" style="position:absolute;right: 5px; width: 60px;height: 40px;" src="./assets/horizontal/down2.png" @click="onBtnClick('down')" />
-          </div>
-
-          <img src="./assets/horizontal/en.png" style="padding: 6px;width: 60px;height: 60px;" @click="onBtnClick('lang')" if="{{(downFlag==='' && !numFlag && lang==='en') && langlock!=='jp'}}" />
-          <img src="./assets/horizontal/bigA.png" style="padding: 6px;margin-left: 6px;width:94px;height:60px;" @click="onBtnClick('switchLow')" if="{{downFlag==='' && upperFlag && lang==='en'&& !numFlag}}" />
-          <img src="./assets/horizontal/a.png" style="padding: 6px;margin-left: 6px;width:94px;height:60px;" @click="onBtnClick('switchUpper')" if="{{downFlag==='' && !upperFlag && lang==='en'&& !numFlag}}" />
-          <img src="./assets/horizontal/123.png" style="margin-left: 6px;padding: 6px;margin-left: 6px;width: 94px;height: 60px;" @click="onBtnClick('switchNum')" if="{{downFlag==='' && !numFlag && lang==='en'}}" />
-          <img src="./assets/horizontal/back2.png" style="margin-left: 6px;padding: 6px;width: 159px;height: 60px;" @click="onBtnClick('switchCn')" if="{{numFlag}}" />
-          <img if="{{!numFlag}}" src="./assets/horizontal/del.png" style="margin-left: 6px;padding: 6px;width: 60px;height: 60px;" @click="onBtnClick('D')" />
-          <img else src="./assets/horizontal/del2.png" style="margin-left: 6px;padding: 6px;" @click="onBtnClick('D')" />
-        </div>
-        <!-- 这里使用show会导致每次输入都会加载全部候选列表，很卡 -->
-        <div style="position: absolute;left: 0px;top: 0px;width: 100%;height: 252px;background-color: black; justify-content:center; flex-direction:column; align-items:center" if="{{downFlag==='down'}}">
-          <div static class="list67">
-            <scroll class="expanded-scroll" scroll-y="{{true}}" style="width:100%;height:100%;">
-              <div class="expanded-candidates">
-                <text class="calbtn-down-text" for="{{item in resultList2}}" @click="onRsSelect(item)">{{item}}</text>
-              </div>
-            </scroll>
-          </div>
-          <img static style="margin-top:5px" src="./assets/horizontal/up2.png" @click="onBtnClick('down')" />
+          <text class="rk" style="left:166px;top:268px;width:100px;font-size:22px;" @click="onBtnClick('down')">收起</text>
         </div>
       </div>
       <!-- 胶囊屏66 -->
@@ -519,7 +482,9 @@ export default {
         this.resetResultList();
         break;
       case "lang":
-        if (this.keyboardtype === "T9") {
+        if (this.screentype === "rect") {
+          this.lang = this.lang === "cn" ? "en" : "cn";
+        } else if (this.keyboardtype === "T9") {
           this.lang = this.lang === "cn" ? "en" : "cn";
         } else {
           if (this.lang === "cn") {
@@ -552,6 +517,14 @@ export default {
           if (this.resultRow0.length) this.onRsSelect(this.resultRow0[0]);
           else this.pushCval();
         } else this.addAllTxt(" ");
+        break;
+      case "punct1":
+      case "punct2":
+      case "punct3":
+      case "punct4":
+        if (this.cval && this.resultRow0.length) this.onRsSelect(this.resultRow0[0]);
+        else if (this.cval) this.pushCval();
+        this.addAllTxt(sign === "punct1" ? "，" : sign === "punct2" ? "。" : sign === "punct3" ? "？" : "！");
         break;
       case "down":
         this.downFlag = this.downFlag === "down" ? "" : "down";
@@ -936,7 +909,10 @@ export default {
 }
 /* 拼音小字行：键盘框外上方单独一行显示 cval，单行裁剪、不可点 */
 .cvalrow-wrap {
-	width:100%;
+	position:absolute;
+	left:0px;
+	top:-30px;
+	width:432px;
 	height:28px;
 	background-color:transparent;
 }
@@ -948,7 +924,7 @@ export default {
 	text-overflow:ellipsis;
 	text-align:left;
 	padding-left:14px;
-	width:100%;
+	width:418px;
 }
 .list3 {
 	position:absolute;
@@ -989,7 +965,7 @@ export default {
 .list67 {
 	top:0px;
 	width:96.4%;
-	height:170px;
+	height:232px;
 	border-radius:30px;
 	background-color:#262626;
 	border:3px solid rgba(255,255,255,0.06);
@@ -1046,4 +1022,9 @@ export default {
     overflow:visible;
   }
 }
+
+/* rect定宽全键盘键：绝对定位+固定宽高，防flex收缩截断 */
+.rk{position:absolute;width:40px;height:60px;color:#ffffff;font-size:24px;font-weight:bold;background-color:#262626;border-radius:12px;border:3px solid rgba(255,255,255,0.06);text-align:center;line-height:60px;}
+.rcand{color:#ffffff;font-size:30px;height:40px;line-height:40px;padding-left:8px;padding-right:8px;text-align:center;flex-shrink:0;}
+.rcand-hint{color:#7d90ad;font-size:22px;height:40px;line-height:40px;padding-left:8px;text-align:left;}
 </style>

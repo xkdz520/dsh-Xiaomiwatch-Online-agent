@@ -2,7 +2,12 @@
 <template>
   <div class="page">
     <div class="dot" style="left:21px;top:179px;"></div><div class="dot" style="left:43px;top:125px;"></div><div class="dot" style="left:79px;top:79px;"></div><div class="dot" style="left:125px;top:43px;"></div><div class="dot" style="left:179px;top:21px;"></div><div class="dot" style="left:237px;top:13px;"></div><div class="dot" style="left:295px;top:21px;"></div><div class="dot" style="left:349px;top:43px;"></div><div class="dot" style="left:395px;top:79px;"></div><div class="dot" style="left:431px;top:125px;"></div><div class="dot" style="left:453px;top:179px;"></div><div class="dot" style="left:453px;top:295px;"></div><div class="dot" style="left:431px;top:352px;"></div><div class="dot" style="left:395px;top:395px;"></div><div class="dot" style="left:349px;top:431px;"></div><div class="dot" style="left:295px;top:453px;"></div><div class="dot" style="left:237px;top:461px;"></div><div class="dot" style="left:179px;top:453px;"></div><div class="dot" style="left:125px;top:431px;"></div><div class="dot" style="left:79px;top:395px;"></div><div class="dot" style="left:43px;top:352px;"></div><div class="dot" style="left:21px;top:295px;"></div>
-    <div class="screen" if="{{ !paired }}">
+    <div class="screen" if="{{ booting }}">
+      <image class="boot-logo" src="/common/logo.png"></image>
+      <text class="boot-title">腕上 DSH</text>
+      <text class="boot-loading">加载中…</text>
+    </div>
+    <div class="screen" if="{{ !booting && !paired }}">
       <text class="arc a0" style="left:119px;top:58px;">腕</text><text class="arc a1" style="left:151px;top:42px;">上</text><text class="arc a2" style="left:185px;top:32px;">A</text><text class="arc a3" style="left:221px;top:29px;">g</text><text class="arc a4" style="left:257px;top:32px;">e</text><text class="arc a5" style="left:291px;top:42px;">n</text><text class="arc a6" style="left:323px;top:58px;">t</text>
       <text class="hint h1">输入电脑 DSH 插件</text>
       <text class="hint h2">显示的 6 位配对码</text>
@@ -11,7 +16,7 @@
       <div class="row r0" style="left:90px;top:196px;width:300px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[0] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div><div class="row r1" style="left:74px;top:248px;width:332px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[1] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div><div class="row r2" style="left:74px;top:300px;width:332px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[2] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div><div class="row r3" style="left:104px;top:352px;width:272px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[3] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div>
       <text class="status pstatus">{{ status }}</text>
     </div>
-    <div class="screen" if="{{ paired }}">
+    <div class="screen" if="{{ !booting && paired }}">
       <image class="title-logo" src="/common/logo.png" if="{{ !kbOpen && !approvalOpen }}"></image>
       <text class="chat-title" if="{{ !kbOpen && !approvalOpen }}">腕上 DSH</text>
       <div class="title-dot" if="{{ !kbOpen && !approvalOpen }}"></div>
@@ -81,6 +86,7 @@ const RELAYS = [
 export default {
   private: {
     paired: false,
+    booting: true,
     deviceToken: '',
     code: '',
     codeDisplay: '------',
@@ -129,6 +135,10 @@ export default {
   },
 
   onInit() {
+    // Boot gate: keep the splash up until the token read settles, so an
+    // already-paired watch does not flash the pairing screen on launch.
+    // fail + a safety timeout both release the gate (fall back to pairing).
+    setTimeout(() => { this.booting = false }, 2000)
     storage.get({
       key: 'watch_agent_token',
       default: '',
@@ -137,7 +147,9 @@ export default {
           this.deviceToken = data
           this.paired = true
         }
-      }
+        this.booting = false
+      },
+      fail: () => { this.booting = false }
     })
     storage.get({
       key: 'watch_agent_history',
@@ -150,7 +162,8 @@ export default {
           } catch (e) {}
         }
         this.scrollBottom()
-      }
+      },
+      fail: () => {}
     })
   },
 
@@ -714,4 +727,7 @@ export default {
 .voice-status{position:absolute;left:90px;top:335px;width:300px;height:20px;font-size:17px;color:#8fb8dd;text-align:center;}
 .clear-btn{position:absolute;left:286px;top:378px;width:64px;height:64px;border-radius:32px;background-color:#1a1016;border-width:1px;border-color:#6e2b3a;align-items:center;justify-content:center;}
 .clear-text{font-size:23px;color:#d98a97;text-align:center;}
+.boot-logo{position:absolute;left:195px;top:130px;width:90px;height:90px;border-radius:45px;}
+.boot-title{position:absolute;left:140px;top:236px;width:200px;height:40px;font-size:32px;color:#eaf4ff;text-align:center;}
+.boot-loading{position:absolute;left:140px;top:286px;width:200px;height:28px;font-size:21px;color:#7d90ad;text-align:center;}
 </style>

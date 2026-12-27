@@ -1,7 +1,12 @@
 <import name="input-method" src="../../components/InputMethod/InputMethod.ux"></import>
 <template>
   <div class="page">
-    <div class="screen" if="{{ !paired }}">
+    <div class="screen" if="{{ booting }}">
+      <image class="boot-logo" src="/common/logo.png"></image>
+      <text class="boot-title">腕上 DSH</text>
+      <text class="boot-loading">加载中…</text>
+    </div>
+    <div class="screen" if="{{ !booting && !paired }}">
       <text class="pair-title">腕上 DSH</text>
       <text class="hint h1">输入电脑 DSH 插件</text>
       <text class="hint h2">显示的 6 位配对码</text>
@@ -10,13 +15,13 @@
       <div class="row r0" style="left:36px;top:200px;width:360px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[0] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div><div class="row r1" style="left:36px;top:258px;width:360px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[1] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div><div class="row r2" style="left:36px;top:316px;width:360px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[2] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div><div class="row r3" style="left:36px;top:374px;width:360px;"><div class="{{ k === '连' ? 'key key-go' : (k === '删' ? 'key key-del' : 'key') }}" for="{{ k in keyRows[3] }}" @click="press(k)"><text class="key-text">{{ k }}</text></div></div>
       <text class="status pstatus">{{ status }}</text>
     </div>
-    <div class="screen" if="{{ paired }}">
+    <div class="screen" if="{{ !booting && paired }}">
       <image class="title-logo" src="/common/logo.png" if="{{ !kbOpen && !approvalOpen }}"></image>
       <text class="chat-title" if="{{ !kbOpen && !approvalOpen }}">腕上 DSH</text>
       <div class="title-dot" if="{{ !kbOpen && !approvalOpen }}"></div>
       <div class="unpair" @click="unpair" if="{{ !kbOpen && !approvalOpen }}"><text class="unpair-text">解除配对</text></div>
-      <list id="msgList" class="msglist" show="{{ !kbOpen && !approvalOpen && !recording }}">
-        <list-item type="msg" class="msg-row" for="{{ m in messages }}">
+      <list id="msgList" class="msglist" show="{{ !kbOpen && !approvalOpen }}">
+        <list-item type="msg" class="{{ m.role === 'me' ? 'msg-row msg-row-me' : 'msg-row msg-row-dsh' }}" for="{{ m in messages }}">
           <div class="bubble-me" if="{{ m.role === 'me' }}"><text class="msg-text">{{ m.text }}</text></div>
           <div class="bubble-dsh" if="{{ m.role !== 'me' }}"><text class="msg-text">{{ m.text }}</text></div>
         </list-item>
@@ -31,19 +36,9 @@
       <div class="kb-wrap" if="{{ kbOpen }}">
         <input-method hide="{{ !kbOpen }}" keyboardtype="QWERTY" maxlength="5" vibratemode="short" screentype="rect" @complete="onImComplete" @delete="onImDelete"></input-method>
       </div>
-      <div class="type-pill" show="{{ !kbOpen && !approvalOpen && !recording }}" @click="openKb"><text class="input-text">{{ draftDisplay }}</text></div>
-      <div class="rec-screen" if="{{ recording }}" @touchmove="recMove" @touchend="recEnd" @touchcancel="recCancel">
-        <div class="rec-ring"></div>
-        <text class="rec-wave">{{ recWave }}</text>
-        <text class="rec-time">{{ recTimeText }}</text>
-        <text class="rec-hint">{{ recHint }}</text>
-        <div class="rec-cancel" @click="recCancelTap"><text class="rec-cancel-text">取消</text></div>
-        <div class="rec-send" @click="recSendTap"><text class="rec-send-text">发送</text></div>
-      </div>
-      <text class="voice-status" show="{{ !kbOpen && !approvalOpen && !recording }}">{{ voiceStatus }}</text>
-      <div class="clear-btn" show="{{ !kbOpen && !approvalOpen && !recording }}" @click="clearTap"><text class="clear-text">{{ clearLabel }}</text></div>
-      <div class="{{ recording ? 'mic-halo mic-halo-rec' : 'mic-halo' }}" if="{{ !kbOpen && !approvalOpen }}"></div>
-      <div class="{{ recording ? 'mic-btn mic-rec' : 'mic-btn' }}" if="{{ !kbOpen && !approvalOpen }}" @touchstart="recStart" @touchmove="recMove" @touchend="recEnd" @touchcancel="recCancel"><image class="mic-img" src="/common/mic.png"></image><text class="mic-label">{{ micLabel }}</text></div>
+      <div class="type-pill" show="{{ !kbOpen && !approvalOpen }}" @click="openKb"><text class="{{ draft ? 'input-text input-text-filled' : 'input-text' }}">{{ draftDisplay }}</text></div>
+      <text class="chat-status" show="{{ !kbOpen && !approvalOpen }}">{{ chatStatus }}</text>
+      <div class="clear-btn" show="{{ !kbOpen && !approvalOpen }}" @click="clearTap"><text class="clear-text">{{ clearLabel }}</text></div>
       <div class="approval-screen" if="{{ approvalOpen }}">
         <div class="appr-card"></div>
         <div class="appr-bar"></div>
@@ -69,9 +64,8 @@
 <script>
 import fetch from '@system.fetch'
 import storage from '@system.storage'
-import vibrator from '@system.vibrator'
-import record from '@system.record'
 import file from '@system.file'
+import vibrator from '@system.vibrator'
 
 const RELAYS = [
   'https://relay.xk21.top'
@@ -80,6 +74,7 @@ const RELAYS = [
 export default {
   private: {
     paired: false,
+    booting: true,
     deviceToken: '',
     code: '',
     codeDisplay: '------',
@@ -106,21 +101,7 @@ export default {
     approveTimer: null,
     countTimer: null,
     approvalDeadline: 0,
-    recording: false,
-    recStartAt: 0,
-    recTimer: null,
-    recTimeText: '0:00',
-    recWave: '● ● ●',
-    micLabel: '按住说话',
-    recTapMode: false,
-    recHint: '松开发送，上滑取消',
-    recCancelFlag: false,
-    recTouchY: -1,
-    recFormat: 'opus',
-    recMaxSec: 45,
-    recFellBack: false,
-    voiceIdx: -1,
-    voiceStatus: '',
+    chatStatus: '点下方输入框打字下令',
     clearLabel: '清',
     clearArmed: false,
     clearTimer: null,
@@ -128,15 +109,32 @@ export default {
   },
 
   onInit() {
+    // Boot gate: keep the splash up until the token read settles, so an
+    // already-paired watch does not flash the pairing screen on launch.
+    // fail + a safety timeout both release the gate (fall back to pairing).
+    setTimeout(() => { this.booting = false }, 2000)
+    // REDMI Watch 5 上 storage 可能静默写失败，token 双写 storage+文件，
+    // 启动时任一读到即恢复配对。
+    const applyToken = (t) => {
+      if (t && !this.paired) { this.deviceToken = t; this.paired = true }
+      this.booting = false
+    }
     storage.get({
       key: 'watch_agent_token',
       default: '',
       success: (data) => {
-        if (data) {
-          this.deviceToken = data
-          this.paired = true
-        }
-      }
+        if (data) applyToken(data)
+        else file.readText({
+          uri: 'internal://files/watch_agent_token.txt',
+          success: (d) => applyToken((d && d.text || '').trim()),
+          fail: () => { this.booting = false }
+        })
+      },
+      fail: () => file.readText({
+        uri: 'internal://files/watch_agent_token.txt',
+        success: (d) => applyToken((d && d.text || '').trim()),
+        fail: () => { this.booting = false }
+      })
     })
     storage.get({
       key: 'watch_agent_history',
@@ -149,7 +147,8 @@ export default {
           } catch (e) {}
         }
         this.scrollBottom()
-      }
+      },
+      fail: () => {}
     })
   },
 
@@ -157,7 +156,6 @@ export default {
     if (this.pollTimer) clearInterval(this.pollTimer)
     if (this.countTimer) clearInterval(this.countTimer)
     if (this.approveTimer) clearTimeout(this.approveTimer)
-    if (this.recTimer) clearInterval(this.recTimer)
   },
 
   saveHistory() {
@@ -206,8 +204,6 @@ export default {
     const e = String(err || '')
     if (e.indexOf('invalid_or_expired_code') >= 0) return '配对码无效或已过期，请在 DSH 设置刷新新码'
     if (e.indexOf('pair_rate_limited') >= 0) return '尝试太频繁，1 分钟后再试'
-    if (e.indexOf('voice_in_progress') >= 0) return '上一条语音还在处理中，稍等'
-    if (e.indexOf('voice_rate_limited') >= 0) return '语音发送太频繁，稍等再试'
     if (httpCode === 429 || httpCode === 503 || e.indexOf('429') >= 0 || e.indexOf('503') >= 0
         || e.indexOf('_rate_limited') >= 0 || e.indexOf('relay_full') >= 0) return '服务器忙，稍后再试'
     return ''
@@ -229,7 +225,7 @@ export default {
         this.deviceToken = data.deviceToken
         this.paired = true
         this.status = ''
-        storage.set({ key: 'watch_agent_token', value: data.deviceToken })
+        this.persistToken(data.deviceToken)
         vibrator.vibrate({ mode: 'short' })
         this.scrollBottom()
       },
@@ -288,7 +284,7 @@ export default {
     this.scrollBottom()
   },
 
-  startPoll(pendingIdx, voiceIdx) {
+  startPoll(pendingIdx) {
     if (this.pollTimer) clearInterval(this.pollTimer)
     let tries = 0
     this.pollTimer = setInterval(() => {
@@ -300,13 +296,6 @@ export default {
       }
       this.request('/v1/watch/task/' + this.taskId, 'GET', null, true,
         (data) => {
-          if (data.transcript && voiceIdx >= 0 && this.messages[voiceIdx]) {
-            const arr = this.messages.slice()
-            arr[voiceIdx] = { role: 'me', text: '[语音] ' + data.transcript }
-            this.messages = arr
-            this.saveHistory()
-            this.scrollBottom()
-          }
           if (data.status === 'waiting_approval' && data.approval) {
             tries = 0
             this.openApproval(data.approval)
@@ -408,211 +397,11 @@ export default {
   },
 
 
-  touchYOf(evt) {
-    if (!evt) return -1
-    const t = (evt.touches && evt.touches[0]) || (evt.changedTouches && evt.changedTouches[0]) || evt
-    const y = (t.clientY !== undefined) ? t.clientY
-      : (t.pageY !== undefined) ? t.pageY
-      : (t.screenY !== undefined) ? t.screenY
-      : (t.y !== undefined) ? t.y : -1
-    return (typeof y === 'number') ? y : -1
-  },
-
-  recStart(evt) {
-    if (this.recording) {
-      // Tap-to-send fallback: second tap on mic while recording sends.
-      if (this.recTapMode) this.recEnd()
-      return
-    }
-    if (this.busy) return
-    this.recording = true
-    this.recTapMode = false
-    this.recCancelFlag = false
-    this.recHint = '松开发送，上滑取消'
-    this.micLabel = '录音中'
-    this.recTouchY = this.touchYOf(evt)
-    this.recStartAt = Date.now()
-    this.recTimeText = '0:00'
-    vibrator.vibrate({ mode: 'short' })
-    const waves = ['● ○ ○', '○ ● ○', '○ ○ ●', '○ ● ○']
-    let wi = 0
-    if (this.recTimer) clearInterval(this.recTimer)
-    this.recTimer = setInterval(() => {
-      const sec = Math.floor((Date.now() - this.recStartAt) / 1000)
-      this.recTimeText = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60)
-      this.recWave = waves[wi++ % waves.length]
-      if (sec >= this.recMaxSec) this.recEnd()
-    }, 250)
-    // Opus at low bitrate: ~2-3KB/s vs wav ~32KB/s. Wav uploads timed out
-    // over the watch's proxied network (fetch fail code=28).
-    this.recFormat = 'opus'
-    this.recMaxSec = 45
-    this.recFellBack = false
-    this.startRecord('opus', 24000, 45000)
-  },
-
-  startRecord(format, bitRate, durationMs) {
-    record.start({
-      duration: durationMs,
-      sampleRate: 16000,
-      numberOfChannels: 1,
-      encodeBitRate: bitRate,
-      format: format,
-      success: (data) => this.onRecordDone(data && data.uri),
-      fail: (data, code) => {
-        // Opus unsupported on this firmware: fall back to wav, cap 15s so
-        // the upload stays small enough for the watch network.
-        if (format === 'opus' && !this.recFellBack && this.recording && !this.recCancelFlag
-            && Date.now() - this.recStartAt < 3000) {
-          this.recFellBack = true
-          this.recFormat = 'wav'
-          this.recMaxSec = 15
-          this.recHint = 'opus 不支持，已切 wav，最长 15 秒'
-          this.voiceStatus = 'opus 不支持，切 wav 15 秒'
-          this.startRecord('wav', 128000, 15000)
-          return
-        }
-        this.stopRecUi()
-        this.voiceStatus = '录音失败 code=' + code
-        this.pushSystem('录音失败（' + code + '），检查麦克风权限')
-      }
-    })
-  },
-
-  recMove(evt) {
-    const y = this.touchYOf(evt)
-    if (y >= 0 && this.recTouchY >= 0) {
-      this.recCancelFlag = (this.recTouchY - y) > 60
-      this.recHint = this.recCancelFlag ? '松开取消' : '松开发送，上滑取消'
-    }
-  },
-
-  recEnd() {
-    if (!this.recording) return
-    // Very short press = tap: switch to tap-to-send instead of discarding,
-    // so a missed touchend can never strand the recording.
-    if (!this.recCancelFlag && !this.recTapMode && Date.now() - this.recStartAt < 350) {
-      this.recTapMode = true
-      this.recHint = '点按绿色按钮发送，或点取消'
-      this.micLabel = '点按发送'
-      return
-    }
-    try { record.stop() } catch (e) { this.stopRecUi() }
-  },
-
-  recSendTap() { this.recTapMode = true; this.recEnd() },
-
-  recCancelTap() { this.recCancelFlag = true; this.recTapMode = true; this.recEnd() },
-
-  recCancel() {
-    this.recCancelFlag = true
-    this.recEnd()
-  },
-
-  stopRecUi() {
-    if (this.recTimer) clearInterval(this.recTimer)
-    this.recording = false
-    this.recTapMode = false
-    this.micLabel = '按住说话'
-  },
-
-  pushSystem(text) {
-    this.messages = this.messages.concat([{ role: 'dsh', text: text }]).slice(-50)
-    this.saveHistory()
-    this.scrollBottom()
-  },
-
-  onRecordDone(uri) {
-    const durationMs = Date.now() - this.recStartAt
-    const cancelled = this.recCancelFlag
-    this.stopRecUi()
-    if (cancelled) { this.voiceStatus = '已取消'; return }
-    if (!uri) { this.voiceStatus = '录音无文件 uri'; this.pushSystem('录音文件为空（无 uri），请重试'); return }
-    if (durationMs < 500) { this.voiceStatus = '录音太短'; this.pushSystem('录音太短，按住说话再松开'); return }
-    this.voiceStatus = '读取录音中…'
-    this.readFileBase64(uri, 0, '', (b64, err) => {
-      if (err || !b64) { this.voiceStatus = '读取失败 ' + (err || 'empty'); this.pushSystem('读取录音失败：' + (err || 'empty')); return }
-      const kb = Math.round(b64.length / 1024)
-      this.voiceStatus = '上传语音 ' + kb + 'KB(' + this.recFormat + ')…'
-      this.sendVoice(b64, durationMs, this.recFormat, kb)
-    })
-  },
-
-  // Manual base64 (Vela runtime may not provide btoa; a throw inside the
-  // success callback was silently swallowed and voice never sent).
-  b64encode(buf) {
-    const CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-    let out = ''
-    for (let i = 0; i < buf.length; i += 3) {
-      const a = buf[i]
-      const b = i + 1 < buf.length ? buf[i + 1] : 0
-      const c = i + 2 < buf.length ? buf[i + 2] : 0
-      out += CH[a >> 2] + CH[((a & 3) << 4) | (b >> 4)]
-      out += i + 1 < buf.length ? CH[((b & 15) << 2) | (c >> 6)] : '='
-      out += i + 2 < buf.length ? CH[c & 63] : '='
-    }
-    return out
-  },
-
-  readFileBase64(uri, position, acc, done) {
-    const CHUNK = 262143
-    file.readArrayBuffer({
-      uri: uri,
-      position: position,
-      length: CHUNK,
-      success: (data) => {
-        try {
-          // Official API: success returns {buffer: Uint8Array}
-          const raw = data && data.buffer
-          const buf = raw ? (raw instanceof Uint8Array ? raw : new Uint8Array(raw)) : new Uint8Array(0)
-          const next = acc + this.b64encode(buf)
-          if (buf.length < CHUNK) done(next, '')
-          else this.readFileBase64(uri, position + buf.length, next, done)
-        } catch (e) { done('', 'encode ' + (e && e.message || e)) }
-      },
-      fail: (data, code) => done('', 'read code ' + code)
-    })
-  },
-
-  sendVoice(audioBase64, durationMs, format, kb) {
-    if (this.busy) return
-    this.busy = true
-    this.messages = this.messages.concat([{ role: 'me', text: '[语音] 识别中…' }]).slice(-50)
-    const voiceIdx = this.messages.length - 1
-    this.voiceIdx = voiceIdx
-    const pendingIdx = this.messages.length
-    this.pendingIdx = pendingIdx
-    this.messages = this.messages.concat([{ role: 'dsh', text: '思考中…', pending: true }])
-    this.scrollBottom()
-    const attempt = (n) => {
-      this.request('/v1/watch/voice', 'POST',
-        { audioBase64: audioBase64, format: format, durationMs: durationMs }, true,
-        (data) => {
-          this.taskId = data.taskId
-          this.voiceStatus = '语音已发送 ' + kb + 'KB，识别中'
-          this.startPoll(pendingIdx, voiceIdx)
-        },
-        (err, httpCode) => {
-          // One automatic retry on network failure (timeout code=28 etc).
-          if (n < 1 && err.indexOf('网络失败') >= 0) {
-            this.voiceStatus = '上传失败(' + err + ')，重试中 ' + kb + 'KB…'
-            setTimeout(() => attempt(n + 1), 800)
-            return
-          }
-          const friendly = this.friendlyError(err, httpCode)
-          this.voiceStatus = friendly || ('发送失败 ' + kb + 'KB ' + err)
-          this.finishPending(pendingIdx, '语音发送失败：' + (friendly || err) + '（' + kb + 'KB ' + format + '）')
-          if (err.indexOf('unauthorized') >= 0 || err.indexOf('plugin_gone') >= 0) this.unpair()
-        })
-    }
-    attempt(0)
-  },
-
   clearTap() {
     if (!this.clearArmed) {
       this.clearArmed = true
       this.clearLabel = '确认?'
-      this.voiceStatus = '再点一次清除会话'
+      this.chatStatus = '再点一次清除会话'
       if (this.clearTimer) clearTimeout(this.clearTimer)
       this.clearTimer = setTimeout(() => { this.clearArmed = false; this.clearLabel = '清' }, 3000)
       return
@@ -623,8 +412,26 @@ export default {
     this.messages = []
     this.pendingIdx = -1
     storage.set({ key: 'watch_agent_history', value: '[]' })
-    this.voiceStatus = '会话已清除'
+    this.chatStatus = '会话已清除'
     vibrator.vibrate({ mode: 'short' })
+  },
+
+  persistToken(token) {
+    // 双写并回读验证：storage 写失败/没落盘时靠文件备份恢复（红米5反馈）
+    const writeFile = () => file.writeText({
+      uri: 'internal://files/watch_agent_token.txt', text: token,
+      success: () => {}, fail: () => {}
+    })
+    storage.set({
+      key: 'watch_agent_token', value: token,
+      success: () => storage.get({
+        key: 'watch_agent_token', default: '',
+        success: (d) => { if (d !== token) writeFile() },
+        fail: writeFile
+      }),
+      fail: writeFile
+    })
+    writeFile()
   },
 
   unpair() {
@@ -638,6 +445,7 @@ export default {
     this.kbOpen = false
     this.closeApproval('')
     storage.set({ key: 'watch_agent_token', value: '' })
+    file.delete({ uri: 'internal://files/watch_agent_token.txt', success: () => {}, fail: () => {} })
   }
 }
 </script>
@@ -659,23 +467,26 @@ export default {
 .pstatus{left:36px;width:360px;top:440px;height:54px;font-size:19px;line-height:27px;color:#f0b35e;lines:2;}
 .title-logo{position:absolute;left:16px;top:14px;width:34px;height:34px;border-radius:17px;}
 .chat-title{position:absolute;left:58px;width:130px;top:15px;height:32px;font-size:25px;color:#ffffff;text-align:left;}
-.title-dot{position:absolute;left:194px;top:27px;width:10px;height:10px;border-radius:5px;background-color:#2f9e5f;}
-.unpair{position:absolute;left:332px;top:16px;width:84px;height:32px;border-radius:16px;background-color:#0d1626;border-width:1px;border-color:#22334f;align-items:center;justify-content:center;}
+.title-dot{position:absolute;left:194px;top:26px;width:10px;height:10px;border-radius:5px;background-color:#2f9e5f;}
+.unpair{position:absolute;left:332px;top:15px;width:84px;height:32px;border-radius:16px;background-color:#0d1626;border-width:1px;border-color:#22334f;align-items:center;justify-content:center;}
 .unpair-text{font-size:16px;color:#7d90ad;text-align:center;}
-.msglist{position:absolute;left:16px;top:56px;width:400px;height:300px;}
-.msg-row{width:400px;flex-direction:column;padding-top:6px;padding-bottom:6px;}
-.bubble-me{align-self:flex-end;max-width:340px;border-radius:26px;background-color:#1d5fd6;border-width:1px;border-color:#3d84e8;padding-left:19px;padding-right:19px;padding-top:11px;padding-bottom:11px;}
-.bubble-dsh{align-self:flex-start;max-width:340px;border-radius:26px;background-color:#141c2a;border-width:1px;border-color:#2a3a54;padding-left:19px;padding-right:19px;padding-top:11px;padding-bottom:11px;}
-.msg-text{font-size:30px;line-height:40px;color:#f2f7ff;}
-.type-pill{position:absolute;left:16px;top:416px;width:150px;height:54px;border-radius:27px;background-color:#0d1626;border-width:1px;border-color:#22334f;align-items:center;justify-content:center;padding-left:16px;padding-right:16px;}
-.input-text{font-size:22px;text-align:center;color:#7d90ad;lines:1;text-overflow:ellipsis;}
+.msglist{position:absolute;left:16px;top:54px;width:400px;height:356px;}
+.msg-row{width:400px;flex-direction:row;padding-top:5px;padding-bottom:5px;}
+.msg-row-me{justify-content:flex-end;}
+.msg-row-dsh{justify-content:flex-start;}
+.bubble-me{max-width:330px;border-radius:22px;background-color:#1d5fd6;border-width:1px;border-color:#3d84e8;padding-left:17px;padding-right:17px;padding-top:10px;padding-bottom:10px;}
+.bubble-dsh{max-width:330px;border-radius:22px;background-color:#141c2a;border-width:1px;border-color:#2a3a54;padding-left:17px;padding-right:17px;padding-top:10px;padding-bottom:10px;}
+.msg-text{font-size:29px;line-height:39px;color:#f2f7ff;}
+.type-pill{position:absolute;left:16px;top:442px;width:328px;height:56px;border-radius:28px;background-color:#0d1626;border-width:1px;border-color:#274a75;align-items:center;justify-content:flex-start;padding-left:20px;padding-right:16px;}
+.input-text{width:292px;font-size:24px;text-align:left;color:#7d90ad;lines:1;text-overflow:ellipsis;}
+.input-text-filled{color:#ffffff;}
 .draft-bar{position:absolute;left:16px;top:16px;width:400px;height:58px;border-radius:22px;background-color:#0d1626;border-width:1px;border-color:#274a75;justify-content:center;padding-left:18px;padding-right:18px;}
 .draft-text{font-size:28px;line-height:36px;color:#ffffff;lines:2;text-overflow:ellipsis;}
 .kb-actions{position:absolute;left:66px;top:86px;width:300px;height:42px;flex-direction:row;justify-content:space-between;}
 .kb-act{width:144px;height:42px;border-radius:21px;background-color:#111a2a;border-width:1px;border-color:#22334f;align-items:center;justify-content:center;}
 .kb-act-send{background-color:#1d5fd6;border-color:#3d84e8;}
 .kb-act-text{font-size:24px;color:#ffffff;text-align:center;}
-.kb-wrap{position:absolute;left:0px;top:150px;width:432px;height:364px;}
+.kb-wrap{position:absolute;left:0px;top:180px;width:432px;height:334px;}
 .approval-screen{position:absolute;left:0px;top:0px;width:432px;height:514px;}
 .appr-card{position:absolute;left:16px;top:112px;width:400px;height:272px;border-radius:30px;background-color:#0d1626;border-width:1px;border-color:#2a3a54;}
 .appr-bar{position:absolute;left:166px;top:18px;width:100px;height:6px;border-radius:3px;background-color:#f0b35e;}
@@ -694,22 +505,10 @@ export default {
 .appr-approve{background-color:#14532d;border-color:#2f9e5f;}
 .appr-holding{background-color:#1e7a43;border-color:#5fd68b;}
 .appr-btn-text{font-size:28px;color:#ffffff;text-align:center;}
-.mic-halo{position:absolute;left:182px;top:388px;width:118px;height:118px;border-radius:59px;background-color:#000000;border-width:3px;border-color:#1e5c38;}
-.mic-halo-rec{border-color:#c0455a;}
-.mic-btn{position:absolute;left:190px;top:396px;width:102px;height:102px;border-radius:51px;background-color:#1e7a43;border-width:2px;border-color:#35b765;align-items:center;justify-content:center;flex-direction:column;}
-.mic-rec{background-color:#b02a3c;border-color:#e05a6e;}
-.mic-img{width:44px;height:44px;}
-.mic-label{font-size:20px;color:#ffffff;text-align:center;}
-.rec-screen{position:absolute;left:0px;top:0px;width:432px;height:514px;background-color:#000000;align-items:center;}
-.rec-ring{position:absolute;left:91px;top:56px;width:250px;height:250px;border-radius:125px;background-color:#000000;border-width:3px;border-color:#274a75;}
-.rec-wave{position:absolute;left:66px;top:124px;width:300px;height:60px;font-size:44px;color:#4fc3f7;text-align:center;}
-.rec-time{position:absolute;left:116px;top:190px;width:200px;height:50px;font-size:42px;color:#ffffff;text-align:center;}
-.rec-hint{position:absolute;left:66px;top:252px;width:300px;height:34px;font-size:25px;color:#7d90ad;text-align:center;}
-.rec-cancel{position:absolute;left:56px;top:330px;width:140px;height:56px;border-radius:27px;background-color:#33151c;border-width:1px;border-color:#c0455a;align-items:center;justify-content:center;}
-.rec-cancel-text{font-size:27px;color:#ffffff;text-align:center;}
-.rec-send{position:absolute;left:236px;top:330px;width:140px;height:56px;border-radius:27px;background-color:#1d5fd6;border-width:1px;border-color:#3d84e8;align-items:center;justify-content:center;}
-.rec-send-text{font-size:27px;color:#ffffff;text-align:center;}
-.voice-status{position:absolute;left:16px;top:360px;width:400px;height:20px;font-size:17px;color:#8fb8dd;text-align:center;}
-.clear-btn{position:absolute;left:356px;top:411px;width:60px;height:60px;border-radius:30px;background-color:#1a1016;border-width:1px;border-color:#6e2b3a;align-items:center;justify-content:center;}
+.chat-status{position:absolute;left:16px;top:414px;width:400px;height:22px;font-size:17px;color:#8fb8dd;text-align:center;}
+.clear-btn{position:absolute;left:356px;top:440px;width:60px;height:60px;border-radius:30px;background-color:#1a1016;border-width:1px;border-color:#6e2b3a;align-items:center;justify-content:center;}
 .clear-text{font-size:23px;color:#d98a97;text-align:center;}
+.boot-logo{position:absolute;left:171px;top:147px;width:90px;height:90px;border-radius:45px;}
+.boot-title{position:absolute;left:116px;top:253px;width:200px;height:40px;font-size:32px;color:#eaf4ff;text-align:center;}
+.boot-loading{position:absolute;left:116px;top:303px;width:200px;height:28px;font-size:21px;color:#7d90ad;text-align:center;}
 </style>

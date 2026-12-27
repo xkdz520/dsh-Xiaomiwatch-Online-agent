@@ -9,7 +9,7 @@
 - 仓库：[xkdz520/dsh-Xiaomiwatch-Online-agent](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent)
 - 插件包名：`dsh-xiaomiwatch-online-agent`，当前版本 `0.2.1`
 - DSH 兼容：`^0.3.0-rc.3`（已在 `0.3.0-rc.3` 真机验证；版本范围有意停留在 0.3 线）
-- 手表端：Vela 快应用（rpk），当前 `v0.5.1`，包名 `com.xkdz.watchagent`
+- 手表端：Vela 快应用（rpk），包名 `com.xkdz.watchagent`；各型号版本不同，见下方「第二步」对照表（S5 46mm `v0.5.2`、REDMI Watch 5/6 源码 `v0.5.8`、466 圆屏 `v0.5.1`）
 
 仓库根目录就是插件包，安装不需要 clone 或构建。
 
@@ -29,7 +29,7 @@
 
 ## 功能一览
 
-- **语音下令**：手表按住说话（opus 录音），经中转到电脑，插件调用 DeepSeek ASR 转写后作为任务发送；转写先回显到手表气泡。
+- **语音下令**（仅 S5 46mm）：手表按住说话（opus 录音），经中转到电脑，插件调用 DeepSeek ASR 转写后作为任务发送；转写先回显到手表气泡。REDMI Watch 5/6 不支持快应用录音，方屏版为打字输入。
 - **打字下令**：中文拼音输入法（基于开源 Vela_input_method），适合安静场合。
 - **审批转发**：DSH 工具调用需要审批时转发到手表，批准/拒绝都在腕上完成；单选问题（`ask_user_question`）也以选项卡形式转发。
 - **模型与会话切换**：手表上发 `/model`、`/session` 即可查看和切换目标模型与会话，设置页也有图形选择器。
@@ -87,15 +87,19 @@ dsh plugin --profile web remove dsh-xiaomiwatch-online-agent
 
 ### 第二步：装手表 rpk
 
-按你的手表型号选包：
+所有型号的包名都是 `com.xkdz.watchagent`，靠**屏幕尺寸**区分，别只看包名。按你的手表型号选包：
 
-| 手表 | 屏幕 | rpk 文件 |
-|---|---|---|
-| 小米 Watch S5 46mm | 480×480 圆屏 | [com.xkdz.watchagent.debug.0.5.1.rpk](com.xkdz.watchagent.debug.0.5.1.rpk) |
-| REDMI Watch 6 / Watch 5 | 432×514 方屏 | [com.xkdz.watchagent.debug.0.5.1-redmi.rpk](com.xkdz.watchagent.debug.0.5.1-redmi.rpk) |
-| 小米 Watch S3 / S4 / S4 Sport / S4 41mm / S5 41mm | 466×466 圆屏 | [com.xkdz.watchagent.debug.0.5.1-466.rpk](com.xkdz.watchagent.debug.0.5.1-466.rpk) |
+| 手表 | 屏幕 | 最新版 | 本仓库下载 | 米坛 |
+|---|---|---|---|---|
+| 小米 Watch S5 46mm | 480×480 圆屏 | `v0.5.2`（release，真机验证，支持语音） | [downloads/com.xkdz.watchagent.release.0.5.2.rpk](downloads/com.xkdz.watchagent.release.0.5.2.rpk) | [资源帖](https://www.bandbbs.cn/resources/9655/) |
+| REDMI Watch 6 / Watch 5 | 432×514 方屏 | 源码 `v0.5.8`；本仓库成品暂为 `v0.5.7`（release，真机验证，**无语音、打字输入**） | [downloads/com.xkdz.watchagent.release.0.5.7.rpk](downloads/com.xkdz.watchagent.release.0.5.7.rpk) | [资源帖](https://www.bandbbs.cn/resources/9656/) |
+| 小米 Watch S5 41mm / S4 / S4 Sport / S4 41mm / S3 | 466×466 圆屏 | `v0.5.1`（debug，**未真机验证**） | [com.xkdz.watchagent.debug.0.5.1-466.rpk](com.xkdz.watchagent.debug.0.5.1-466.rpk) | [S5 41mm 资源帖](https://www.bandbbs.cn/resources/9657/) |
 
-> S5 46mm 版已真机验证；REDMI 方屏版与 466 圆屏版是布局适配，**尚未真机验证**，欢迎反馈。
+说明：
+
+- REDMI `v0.5.8` 修复了 REDMI Watch 5 退出应用后配对 token 丢失、每次要重输配对码的问题（已真机验证修复）；成品 rpk 待同步到本仓库，源码已在 `watch-redmi/`。在那之前 REDMI Watch 5 用户装 `v0.5.7` 可能遇到重输配对码。
+- REDMI Watch 5/6 官方不支持快应用录音，所以方屏版没有语音按钮，用全键盘打字；只有 S5 46mm 版能语音下令。
+- 仓库根目录与 `downloads/` 里的 `debug.0.5.0` / `debug.0.5.1`（480 / 432）是旧版，保留作历史，**新装请用上表**。
 
 安装步骤（**小米运动健康不支持装第三方 rpk，必须用 AstroBox**）：
 
@@ -104,7 +108,7 @@ dsh plugin --profile web remove dsh-xiaomiwatch-online-agent
 3. 选择下载好的 `.rpk` 文件，等传输安装完成。
 4. 在手表上打开「腕上DSH」。
 
-rpk 可直接在本仓库根目录下载（点上表链接，进文件页点 Download raw file），没有米坛/AstroBox 也能装；也可从米坛社区资源帖、AstroBox 获取，或从本仓库 `watch/` 等源码自行构建。
+rpk 可直接在本仓库下载（点上表链接，进文件页点 Download raw file），没有米坛/AstroBox 也能装；也可从上表米坛资源帖获取，或从本仓库 `watch/`、`watch-redmi/`、`watch-466/` 源码自行构建。
 
 ### 第三步：配对
 
@@ -245,7 +249,7 @@ Auto 审查规则（源自 DSH 自动审查文档，本插件按此接入）：
 - Auto review 是实验功能且使用全主机权限，见上文；默认是 `workspace-write` + `approvalPolicy: ask`。
 - Windows 上 `workspace-write` 依赖 DSH 沙箱能配置目录权限。若 DSH 报 Windows ACL 失败，请修复工作区权限或改用合适的 DSH 权限模式；插件无法绕过操作系统沙箱。
 - 语音 ASR 依赖 DeepSeek 云 API 与有效计费/网络；插件不会重试 ASR 扣费请求。
-- 圆屏版已在**小米 Watch S5 46mm（480×480）**真机验证；方屏版（REDMI Watch 6/5，432×514）与 466 圆屏版（S3/S4/S4 Sport/S4 41mm/S5 41mm）尚未真机验证；其他型号/分辨率未测试，布局可能裁切。
+- S5 46mm 版（480×480）与 REDMI 方屏版（Watch 6/5，432×514）已真机验证；466 圆屏版（S3/S4/S4 Sport/S4 41mm/S5 41mm）尚未真机验证；其他型号/分辨率未测试，布局可能裁切。
 - 语音录音最长 45 秒（opus）、非实时：松手发送后才识别，有几秒延迟。
 - rpk 为侧载安装，未上架小米应用商店。
 
@@ -267,7 +271,8 @@ npm pack
 package.json / cordis.patch.yml   DSH 插件包清单与补丁层
 index.js / client.js / lib/       DSH 插件代码
 locale/                           界面文案
-*.rpk（根目录）                 手表 rpk 成品（v0.5.1，三种屏幕，直接下载安装）
+downloads/                      手表 rpk 成品（S5 46mm release 0.5.2 / REDMI release 0.5.7，选包见上表）
+*.rpk（根目录）                 466 圆屏 debug 0.5.1 及其余旧版 debug 包（历史保留）
 watch/                            手表 rpk 源码，圆屏 480×480（Vela JS 快应用）
 watch-redmi/                      手表 rpk 源码，方屏 432×514（REDMI Watch 5/6）
 watch-466/                        手表 rpk 源码，圆屏 466×466（Watch S3/S4/S5 41mm）
