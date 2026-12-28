@@ -43,7 +43,7 @@ export const inject = [
   'permissionPresets', 'sessionController', 'sessionTitle', 'webServer', 'workingDirectory', 'workspaceRegistry',
 ]
 
-const PLUGIN_VERSION = '0.2.2'
+const PLUGIN_VERSION = '0.2.3'
 const DEFAULT_AUDIT_LOG = 'logs/watch-agent/audit.jsonl'
 const RPC_CHANNEL = '/watch-agent'
 

@@ -305,7 +305,8 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function WatchAgentPanel({ t, connection }) {
+    function WatchAgentPanel({ t: providedT, connection }) {
+      const t = typeof providedT === 'function' ? providedT : key => key
       const rpc = connection.rpc
       const [snapshot, setSnapshot] = React.useState(null)
       const [loadFailed, setLoadFailed] = React.useState(false)
@@ -727,6 +728,7 @@ window.__ModuleLoader__.load({
         const t = ctx.locale.bind(NS)
         const WatchAgentSection = props => h(WatchAgentPanel, {
           ...props,
+          t: typeof props?.t === 'function' ? props.t : t,
           connection: ctx.connection,
         })
         ctx.slots.inject('settings.section', () => ctx.slots.register({
