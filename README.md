@@ -7,11 +7,13 @@
 > **English summary:** A DeepSeek Harness (DSH) plugin that turns a Xiaomi Vela watch into an internet remote for a desktop DSH session — text/voice tasks, live watch approvals, model switching, and session targeting. Watch and computer connect out to a lightweight relay, so it works beyond the LAN. See the Chinese sections below for install steps; the one-click install prompt works as-is.
 
 - 仓库：[xkdz520/dsh-Xiaomiwatch-Online-agent](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent)
-- 插件包名：`dsh-xiaomiwatch-online-agent`，当前版本 `0.2.1`
-- DSH 兼容：`^0.3.0-rc.3`（已在 `0.3.0-rc.3` 真机验证；版本范围有意停留在 0.3 线）
+- 插件包名：`dsh-xiaomiwatch-online-agent`，当前版本 `0.2.2`
+- DSH 兼容：`^0.4.0-rc.1`（已在 `0.4.0-rc.1` 验证）
 - 手表端：Vela 快应用（rpk），包名 `com.xkdz.watchagent`；各型号版本不同，见下方「第二步」对照表（S5 46mm `v0.5.2`、REDMI Watch 5/6 源码 `v0.5.8`、466 圆屏 `v0.5.1`）
 
 仓库根目录就是插件包，安装不需要 clone 或构建。
+
+0.2.2 适配 DSH 0.4：更新 `engines.dsh`，并补齐模型切换通知、reasoningEffort 保留、无 agent 提问与归档会话校验。插件已使用 0.4 的 `ctx.agents.create()` 和对象形式事件监听选项，不需要迁移用户配置。DSH 0.3 用户请继续使用 0.2.1。
 
 ## 截图
 
@@ -71,10 +73,10 @@ dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent
 
 **方式三：桌面客户端装 .tgz**
 
-如果 GitHub Release 提供了 `dsh-xiaomiwatch-online-agent-0.2.1.tgz`：打开 **设置 → 插件 → 添加插件**，粘贴 `.tgz` 文件的**直链**（不要粘 Release 页面链接）后确认。本地 tarball 测试同理：
+如果 GitHub Release 提供了 `dsh-xiaomiwatch-online-agent-0.2.2.tgz`：打开 **设置 → 插件 → 添加插件**，粘贴 `.tgz` 文件的**直链**（不要粘 Release 页面链接）后确认。本地 tarball 测试同理：
 
 ```powershell
-dsh plugin --profile web add .\dsh-xiaomiwatch-online-agent-0.2.1.tgz
+dsh plugin --profile web add .\dsh-xiaomiwatch-online-agent-0.2.2.tgz
 ```
 
 卸载：
@@ -264,6 +266,8 @@ npm pack
 ```
 
 仓库含 `tests/watch-agent/`，`tests/` 被 `package.json` 的 `files` 排除在发布包外。`plugin-index.json`（与相同的 `index.json`）是 DSH 自定义插件索引条目，供发现页使用。
+
+0.2.2 已在 DSH `0.4.0-rc.1` 通过 24 项自动化测试，并完成真实本地联调：中转配对、文字任务进入真实 DSH 会话、审批转发与批准、中文 WAV 经 DeepSeek ASR 识别及 transcript 回传。安全默认保持 `workspace-write` + `approvalPolicy: ask`。
 
 ## 仓库结构
 

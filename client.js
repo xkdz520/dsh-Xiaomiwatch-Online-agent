@@ -734,7 +734,6 @@ window.__ModuleLoader__.load({
           id: 'watch-agent',
           order: 90,
           label: () => t('navLabel'),
-          locale: NS,
         }, WatchAgentSection))
       },
     }

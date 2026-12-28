@@ -43,7 +43,7 @@ export const inject = [
   'permissionPresets', 'sessionController', 'sessionTitle', 'webServer', 'workingDirectory', 'workspaceRegistry',
 ]
 
-const PLUGIN_VERSION = '0.2.1'
+const PLUGIN_VERSION = '0.2.2'
 const DEFAULT_AUDIT_LOG = 'logs/watch-agent/audit.jsonl'
 const RPC_CHANNEL = '/watch-agent'
 
@@ -64,7 +64,7 @@ let configSchemaDiagnostic = 'loaded'
  * the installation anchor is available without a machine-specific absolute
  * path. A normal bare import is still attempted first for npm installations.
  */
-function findSchemastery() {
+function findDshModule(specifier) {
   const anchors = []
   anchors.push(import.meta.url)
   if (process.env.DSH_INSTALL_DIR) {
@@ -79,12 +79,16 @@ function findSchemastery() {
   for (const anchor of anchors) {
     try {
       const requireFromAnchor = createRequire(anchor)
-      return requireFromAnchor.resolve('@deepseek-ai/schemastery')
+      return requireFromAnchor.resolve(specifier)
     } catch {
       // Try the next installation anchor.
     }
   }
   return undefined
+}
+
+function findSchemastery() {
+  return findDshModule('@deepseek-ai/schemastery')
 }
 
 try {
@@ -126,6 +130,19 @@ try {
   Config = undefined
 }
 export { Config }
+
+let installModelSelection
+try {
+  const agentModulePath = findDshModule('@deepseek-ai/dsh-agent')
+  if (agentModulePath) {
+    const agentModule = await import(pathToFileURL(agentModulePath).href)
+    if (typeof agentModule.installModelSelection === 'function') {
+      installModelSelection = agentModule.installModelSelection
+    }
+  }
+} catch {
+  installModelSelection = undefined
+}
 
 function safeLogData(value, depth = 0) {
   if (depth > 4) return '[depth-limited]'
@@ -339,6 +356,21 @@ export function apply(ctx, rawConfig = {}) {
       : (agentHandle?.agent ?? null)
   }
 
+  function archivedSessionIdSet() {
+    try {
+      const value = ctx.workspaceRegistry.archivedSessionIds
+      return new Set(Array.isArray(value) ? value.map(String) : [])
+    } catch {
+      return new Set()
+    }
+  }
+
+  function assertSessionNotArchived(sessionId) {
+    if (archivedSessionIdSet().has(String(sessionId))) {
+      throw new Error(`目标会话已归档，无法用于手表任务：${sessionId}`)
+    }
+  }
+
   /** Apply the configured unattended permission bundle to a watch target. */
   function applyWatchPermissions(agent) {
     if (permissionsApplied.has(agent)) return
@@ -418,7 +450,7 @@ export function apply(ctx, rawConfig = {}) {
     }
     const sessions = []
     const seen = new Set()
-    const archived = new Set(ctx.workspaceRegistry.archivedSessionIds.map(String))
+    const archived = archivedSessionIdSet()
     const addSession = (summary, agent) => {
       if (seen.has(summary.sessionId) || summary.origin === 'subagent' || archived.has(summary.sessionId)) return
       seen.add(summary.sessionId)
@@ -490,6 +522,7 @@ export function apply(ctx, rawConfig = {}) {
 
   async function resolveTargetAgent() {
     if (selectedTargetId === null) return ensureAgent()
+    assertSessionNotArchived(selectedTargetId)
     let agent = ctx.agents.get(selectedTargetId)
     if (!agent) {
       let resolved
@@ -526,7 +559,14 @@ export function apply(ctx, rawConfig = {}) {
       pendingDedicatedModel = selection
       const agent = activeTargetAgent()
       if (agent) {
-        agent.model.select(selection)
+        const current = agent.model.current()
+        const nextSelection = { ...selection }
+        if (current?.provider === selection.provider
+          && current?.model === selection.model
+          && current?.reasoningEffort !== undefined) {
+          nextSelection.reasoningEffort = current.reasoningEffort
+        }
+        agent.model.select(nextSelection)
         if (agentHandle?.agent === agent && agentMeta !== null) {
           agentMeta = { ...agentMeta, provider: selection.provider, model: selection.model }
         }
@@ -584,6 +624,7 @@ export function apply(ctx, rawConfig = {}) {
     if (resolved?.error) {
       return { status: 'error', result: `无法打开目标会话 ${arg}：${resolved.error.message || resolved.error.code}` }
     }
+    assertSessionNotArchived(resolved.agent.id)
     applyWatchPermissions(resolved.agent)
     selectedTargetId = resolved.agent.id
     audit('target_session_changed', { mode: 'existing', sessionId: selectedTargetId })
@@ -639,7 +680,8 @@ export function apply(ctx, rawConfig = {}) {
   }
 
   async function forwardQuestion(request, next) {
-    const watchTask = activeWatchFor(request?.agent)
+    const agent = request?.agent ?? ctx.agents.currentInitiator()
+    const watchTask = activeWatchFor(agent)
     if (watchTask === null) return next()
     let cards
     try {
@@ -720,6 +762,7 @@ export function apply(ctx, rawConfig = {}) {
       }
       const sessionId = `session-${randomUUID()}`
       const setup = async agentCtx => {
+        if (installModelSelection) installModelSelection(agentCtx)
         await presetService.mount(agentCtx, preset.id)
       }
 
