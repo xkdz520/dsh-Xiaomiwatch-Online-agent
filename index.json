@@ -27,12 +27,12 @@
       },
       "versions": [
         {
-          "version": "0.2.2",
-          "publishTimestamp": 1798461197,
+          "version": "0.2.3",
+          "publishTimestamp": 1798475034,
           "source": {
             "type": "git",
             "url": "https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent",
-            "commit": "8f6801bb7fae58ee03fa2d6aa03d878312758ac2"
+            "commit": "7a721f4e3396269ca6fe2b33f98d0e0444f3aff2"
           },
           "engines": {
             "dsh": "^0.4.0-rc.1"
