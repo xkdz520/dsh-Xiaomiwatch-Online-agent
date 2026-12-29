@@ -43,7 +43,7 @@ export const inject = [
   'permissionPresets', 'sessionController', 'sessionTitle', 'webServer', 'workingDirectory', 'workspaceRegistry',
 ]
 
-const PLUGIN_VERSION = '0.2.3'
+const PLUGIN_VERSION = '0.2.4'
 const DEFAULT_AUDIT_LOG = 'logs/watch-agent/audit.jsonl'
 const RPC_CHANNEL = '/watch-agent'
 
@@ -1003,6 +1003,11 @@ export function apply(ctx, rawConfig = {}) {
       }
       if (endpoint === 'refreshPairing') {
         await link.refreshPairing()
+        return { ok: true, value: { snapshot: publicSnapshot() } }
+      }
+      if (endpoint === 'resetConnection') {
+        await link.resetConnection()
+        audit('connection_reset_requested', { version: PLUGIN_VERSION })
         return { ok: true, value: { snapshot: publicSnapshot() } }
       }
       if (endpoint === 'options') {

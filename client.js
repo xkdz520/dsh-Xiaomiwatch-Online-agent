@@ -31,6 +31,12 @@ window.__ModuleLoader__.load({
       refreshNetwork: '网络请求失败，请稍后重试。',
       refreshProtocol: '中转站响应异常，请稍后重试。',
       refreshFailed: '刷新失败',
+      resetConnection: '重置连接',
+      resetting: '正在重置…',
+      resetHint: '手表发送失败、连接异常时点「重置连接」：会清除当前配对并重新生成配对码，在手表上重新配对即可，无需重装插件。',
+      resetSuccess: '连接已重置，请在手表上输入新的配对码重新配对。',
+      resetTimeout: '已清除旧配对，正在重新注册；新配对码稍后出现在本页。',
+      resetFailed: '重置失败',
       statusLabel: '连接状态',
       'phase.starting': '正在启动插件…',
       'phase.registering': '正在连接中转站并注册…',
@@ -122,6 +128,12 @@ window.__ModuleLoader__.load({
       refreshNetwork: 'The network request failed. Try again shortly.',
       refreshProtocol: 'The relay returned an unexpected response. Try again shortly.',
       refreshFailed: 'Refresh failed',
+      resetConnection: 'Reset connection',
+      resetting: 'Resetting…',
+      resetHint: 'If the watch fails to send or the connection looks wedged, use Reset connection: it clears the current pairing and generates a new code. Pair again on the watch; no reinstall needed.',
+      resetSuccess: 'Connection reset. Enter the new pairing code on the watch to pair again.',
+      resetTimeout: 'Old pairing cleared; registering again. The new code will appear here shortly.',
+      resetFailed: 'Reset failed',
       statusLabel: 'Connection',
       'phase.starting': 'Starting the plugin…',
       'phase.registering': 'Connecting to the relay and registering…',
@@ -311,6 +323,7 @@ window.__ModuleLoader__.load({
       const [snapshot, setSnapshot] = React.useState(null)
       const [loadFailed, setLoadFailed] = React.useState(false)
       const [busy, setBusy] = React.useState(false)
+      const [resetting, setResetting] = React.useState(false)
       const [actionNotice, setActionNotice] = React.useState(null)
       const [actionError, setActionError] = React.useState(null)
       const [now, setNow] = React.useState(Date.now())
@@ -411,6 +424,34 @@ window.__ModuleLoader__.load({
           setActionError(t('refreshNetwork'))
         } finally {
           setBusy(false)
+        }
+      }
+
+      const resetConnection = async () => {
+        if (resetting || busy) return
+        setResetting(true)
+        setActionNotice(null)
+        setActionError(null)
+        try {
+          const result = await rpc.call('/watch-agent', 'resetConnection', null)
+          if (!result || result.ok !== true) {
+            const code = result && result.error ? result.error.code : 'unknown'
+            if (code === 'reset_timeout') setActionNotice(t('resetTimeout'))
+            else if (code === 'not_registered') setActionError(t('refreshNotReady'))
+            else setActionError(result && result.error && result.error.message
+              ? result.error.message
+              : `${t('resetFailed')} (${code})`)
+            return
+          }
+          if (result.value && result.value.snapshot) {
+            setSnapshot(result.value.snapshot)
+            setNow(Date.now())
+          }
+          setActionNotice(t('resetSuccess'))
+        } catch {
+          setActionError(t('refreshNetwork'))
+        } finally {
+          setResetting(false)
         }
       }
 
@@ -534,7 +575,7 @@ window.__ModuleLoader__.load({
         ? Math.max(0, Math.ceil((snapshot.nextRetryAt - now) / 1000))
         : 0
       const phaseLabel = snapshot ? t(`phase.${phase}`) : t('phase.starting')
-      const canRefresh = Boolean(snapshot && snapshot.connected && !busy)
+      const canRefresh = Boolean(snapshot && snapshot.connected && !busy && !resetting)
       const tasks = snapshot && Array.isArray(snapshot.tasks) ? snapshot.tasks.slice(0, 5) : []
 
       let codeNode
@@ -581,12 +622,19 @@ window.__ModuleLoader__.load({
               disabled: !canRefresh,
               onClick: refresh,
             }, busy ? t('refreshing') : t('refresh')),
+            h('button', {
+              type: 'button',
+              className: 'dwa-button',
+              disabled: resetting || busy || !snapshot,
+              onClick: resetConnection,
+            }, resetting ? t('resetting') : t('resetConnection')),
             (actionNotice || actionError) ? h('span', {
               className: `dwa-feedback${actionError ? ' dwa-feedback--error' : ''}`,
               role: 'status',
               'aria-live': 'polite',
             }, actionError || actionNotice) : null,
           ),
+          h('div', { className: 'dwa-hint' }, t('resetHint')),
           snapshot && snapshot.lastError
             ? h('div', { className: 'dwa-error' }, `${t('errorLabel')}${t('colon')}${snapshot.lastError}`)
             : null,
