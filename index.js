@@ -36,6 +36,7 @@ import {
   requestAsr,
   saveAsrAccountConsent,
 } from './lib/asr.js'
+import { applyUpdate, checkForUpdate } from './lib/update.js'
 
 export const name = 'dsh-watch-agent'
 export const inject = [
@@ -43,7 +44,7 @@ export const inject = [
   'permissionPresets', 'sessionController', 'sessionTitle', 'webServer', 'workingDirectory', 'workspaceRegistry',
 ]
 
-const PLUGIN_VERSION = '0.2.4'
+const PLUGIN_VERSION = '0.2.5'
 const DEFAULT_AUDIT_LOG = 'logs/watch-agent/audit.jsonl'
 const RPC_CHANNEL = '/watch-agent'
 
@@ -1034,6 +1035,15 @@ export function apply(ctx, rawConfig = {}) {
             options: await controlOptions(),
           },
         }
+      }
+      if (endpoint === 'checkUpdate') {
+        return { ok: true, value: { update: await checkForUpdate(PLUGIN_VERSION), snapshot: publicSnapshot() } }
+      }
+      if (endpoint === 'applyUpdate') {
+        audit('update_requested', { version: PLUGIN_VERSION })
+        const result = await applyUpdate(PLUGIN_VERSION)
+        audit('update_finished', { from: result.from, to: result.to, updated: result.updated })
+        return { ok: true, value: { update: result, snapshot: publicSnapshot() } }
       }
       if (endpoint === 'authorizeAsrAccount') {
         await authorizeAsrAccount()

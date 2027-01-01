@@ -37,6 +37,16 @@ window.__ModuleLoader__.load({
       resetSuccess: '连接已重置，请在手表上输入新的配对码重新配对。',
       resetTimeout: '已清除旧配对，正在重新注册；新配对码稍后出现在本页。',
       resetFailed: '重置失败',
+      versionLabel: '插件版本',
+      checkUpdate: '检查更新',
+      checkingUpdate: '正在检查…',
+      updateLatest: '已是最新版',
+      updateAvailable: '发现新版',
+      applyUpdate: '一键更新',
+      applyingUpdate: '正在更新…',
+      updateDone: '已更新，请重启 DSH 生效',
+      updateFailed: '更新失败',
+      updateHint: '更新从 GitHub Release 下载并校验后安装，不会静默自动更新。',
       statusLabel: '连接状态',
       'phase.starting': '正在启动插件…',
       'phase.registering': '正在连接中转站并注册…',
@@ -134,6 +144,16 @@ window.__ModuleLoader__.load({
       resetSuccess: 'Connection reset. Enter the new pairing code on the watch to pair again.',
       resetTimeout: 'Old pairing cleared; registering again. The new code will appear here shortly.',
       resetFailed: 'Reset failed',
+      versionLabel: 'Plugin version',
+      checkUpdate: 'Check for updates',
+      checkingUpdate: 'Checking…',
+      updateLatest: 'Up to date',
+      updateAvailable: 'Update available',
+      applyUpdate: 'Update now',
+      applyingUpdate: 'Updating…',
+      updateDone: 'Updated. Restart DSH to apply.',
+      updateFailed: 'Update failed',
+      updateHint: 'Updates are downloaded from GitHub Releases and verified before installing. Nothing updates silently.',
       statusLabel: 'Connection',
       'phase.starting': 'Starting the plugin…',
       'phase.registering': 'Connecting to the relay and registering…',
@@ -335,6 +355,9 @@ window.__ModuleLoader__.load({
       const [asrKeyInput, setAsrKeyInput] = React.useState('')
       const [savingAsr, setSavingAsr] = React.useState(false)
       const [authorizingAsr, setAuthorizingAsr] = React.useState(false)
+      const [updateInfo, setUpdateInfo] = React.useState(null)
+      const [checkingUpdate, setCheckingUpdate] = React.useState(false)
+      const [applyingUpdate, setApplyingUpdate] = React.useState(false)
 
       React.useEffect(() => {
         let stopped = false
@@ -452,6 +475,52 @@ window.__ModuleLoader__.load({
           setActionError(t('refreshNetwork'))
         } finally {
           setResetting(false)
+        }
+      }
+
+      const checkUpdate = async () => {
+        if (checkingUpdate || applyingUpdate) return
+        setCheckingUpdate(true)
+        setActionError(null)
+        try {
+          const result = await rpc.call('/watch-agent', 'checkUpdate', null)
+          if (!result || result.ok !== true || !result.value || !result.value.update) {
+            setActionError(result && result.error && result.error.message
+              ? result.error.message
+              : `${t('updateFailed')} (${result && result.error ? result.error.code : 'unknown'})`)
+            return
+          }
+          setUpdateInfo(result.value.update)
+          if (!result.value.update.hasUpdate) setActionNotice(t('updateLatest'))
+        } catch {
+          setActionError(t('refreshNetwork'))
+        } finally {
+          setCheckingUpdate(false)
+        }
+      }
+
+      const applyUpdateNow = async () => {
+        if (applyingUpdate || checkingUpdate) return
+        setApplyingUpdate(true)
+        setActionError(null)
+        try {
+          const result = await rpc.call('/watch-agent', 'applyUpdate', null)
+          if (!result || result.ok !== true || !result.value || !result.value.update) {
+            setActionError(result && result.error && result.error.message
+              ? result.error.message
+              : `${t('updateFailed')} (${result && result.error ? result.error.code : 'unknown'})`)
+            return
+          }
+          if (result.value.update.updated) {
+            setActionNotice(`${t('updateDone')} (v${result.value.update.to})`)
+            setUpdateInfo(null)
+          } else {
+            setActionNotice(t('updateLatest'))
+          }
+        } catch {
+          setActionError(t('refreshNetwork'))
+        } finally {
+          setApplyingUpdate(false)
         }
       }
 
@@ -635,6 +704,29 @@ window.__ModuleLoader__.load({
             }, actionError || actionNotice) : null,
           ),
           h('div', { className: 'dwa-hint' }, t('resetHint')),
+          h('div', { className: 'dwa-actions' },
+            h('span', { className: 'dwa-label' },
+              `${t('versionLabel')}${t('colon')}v${snapshot && snapshot.version ? snapshot.version : '—'}`),
+            h('button', {
+              type: 'button',
+              className: 'dwa-button',
+              disabled: checkingUpdate || applyingUpdate || !snapshot,
+              onClick: checkUpdate,
+            }, checkingUpdate ? t('checkingUpdate') : t('checkUpdate')),
+            updateInfo && updateInfo.hasUpdate
+              ? h('button', {
+                type: 'button',
+                className: 'dwa-button',
+                disabled: applyingUpdate || checkingUpdate,
+                onClick: applyUpdateNow,
+              }, applyingUpdate ? t('applyingUpdate') : `${t('applyUpdate')} v${updateInfo.latest}`)
+              : null,
+            updateInfo && updateInfo.hasUpdate
+              ? h('span', { className: 'dwa-feedback', role: 'status' },
+                `${t('updateAvailable')} v${updateInfo.latest}`)
+              : null,
+          ),
+          h('div', { className: 'dwa-hint' }, t('updateHint')),
           snapshot && snapshot.lastError
             ? h('div', { className: 'dwa-error' }, `${t('errorLabel')}${t('colon')}${snapshot.lastError}`)
             : null,

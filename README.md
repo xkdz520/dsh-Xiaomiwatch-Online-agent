@@ -7,13 +7,13 @@
 > **English summary:** A DeepSeek Harness (DSH) plugin that turns a Xiaomi Vela watch into an internet remote for a desktop DSH session — text/voice tasks, live watch approvals, model switching, and session targeting. Watch and computer connect out to a lightweight relay, so it works beyond the LAN. See the Chinese sections below for install steps; the one-click install prompt works as-is.
 
 - 仓库：[xkdz520/dsh-Xiaomiwatch-Online-agent](https://github.com/xkdz520/dsh-Xiaomiwatch-Online-agent)
-- 插件包名：`dsh-xiaomiwatch-online-agent`，当前版本 `0.2.4`
+- 插件包名：`dsh-xiaomiwatch-online-agent`，当前版本 `0.2.5`
 - DSH 兼容：`^0.4.0-rc.1`（已在 `0.4.0-rc.1` 验证）
 - 手表端：Vela 快应用（rpk），包名 `com.xkdz.watchagent`；各型号版本不同，见下方「第二步」对照表（S5 46mm `v0.5.2`、REDMI Watch 5/6 源码 `v0.5.8`、466 圆屏 `v0.5.1`）
 
 仓库根目录就是插件包，安装不需要 clone 或构建。
 
-0.2.4 在「设置 → 手表任务」新增「重置连接」按钮：手表发送失败、配对状态不一致时点一下即可清除配对、重新注册并生成新配对码，在手表上重新配对即可，无需卸载重装插件（手表 rpk 不用更新）。0.2.3 修复 DSH 0.4 中「设置 → 手表任务」页面空白的问题：设置组件现在显式接收 locale 函数，并对缺失 props 做保护。0.2.2 同时提供 DSH 0.4 兼容、模型切换通知、reasoningEffort 保留、无 agent 提问与归档会话校验。插件已使用 0.4 的 `ctx.agents.create()` 和对象形式事件监听选项，不需要迁移用户配置。DSH 0.3 用户请继续使用 0.2.1。
+0.2.5 在「设置 → 手表任务」新增「检查更新 / 一键更新」：从 GitHub Release 下载新版 tgz、校验 SHA-256 后通过官方命令安装，重启 DSH 生效，绝不静默自动更新。0.2.4 新增「重置连接」按钮：手表发送失败、配对状态不一致时点一下即可清除配对、重新注册并生成新配对码，在手表上重新配对即可，无需卸载重装插件（手表 rpk 不用更新）。0.2.3 修复 DSH 0.4 中「设置 → 手表任务」页面空白的问题：设置组件现在显式接收 locale 函数，并对缺失 props 做保护。0.2.2 同时提供 DSH 0.4 兼容、模型切换通知、reasoningEffort 保留、无 agent 提问与归档会话校验。插件已使用 0.4 的 `ctx.agents.create()` 和对象形式事件监听选项，不需要迁移用户配置。DSH 0.3 用户请继续使用 0.2.1。
 
 ## 截图
 
@@ -73,10 +73,10 @@ dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent
 
 **方式三：桌面客户端装 .tgz**
 
-如果 GitHub Release 提供了 `dsh-xiaomiwatch-online-agent-0.2.4.tgz`：打开 **设置 → 插件 → 添加插件**，粘贴 `.tgz` 文件的**直链**（不要粘 Release 页面链接）后确认。本地 tarball 测试同理：
+如果 GitHub Release 提供了 `dsh-xiaomiwatch-online-agent-0.2.5.tgz`：打开 **设置 → 插件 → 添加插件**，粘贴 `.tgz` 文件的**直链**（不要粘 Release 页面链接）后确认。本地 tarball 测试同理：
 
 ```powershell
-dsh plugin --profile web add .\dsh-xiaomiwatch-online-agent-0.2.4.tgz
+dsh plugin --profile web add .\dsh-xiaomiwatch-online-agent-0.2.5.tgz
 ```
 
 卸载：
@@ -129,6 +129,16 @@ rpk 可直接在本仓库下载（点上表链接，进文件页点 Download raw
 - 或自填 DeepSeek API Key 并保存（自填优先于账号授权）。
 
 凭据存放在 DSH 凭据库，不进插件配置、不进日志。没授权也没填 Key 时，语音任务会直接返回明确错误，不会挂起。DeepSeek ASR 是付费云 API，按 Key 所属账号计费，使用前请确认 DeepSeek 当前价格与条款。
+
+## 更新
+
+0.2.5 起，在「设置 → 手表任务」点「检查更新」，有新版时会出现「一键更新」按钮：插件会从 GitHub Release 下载 tgz、校验 SHA-256，再执行官方安装命令 `dsh plugin --profile web add <tgz>`，完成后重启 DSH 生效。更新只在你点击时发生，不会静默自动更新。
+
+注意：如果某次 DSH 大版本更新导致插件根本加载不了，设置页的更新按钮也救不了——这时手动重装即可：
+
+```bash
+dsh plugin --profile web add github:xkdz520/dsh-Xiaomiwatch-Online-agent
+```
 
 ## 权限与审批
 
